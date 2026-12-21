@@ -24,3 +24,14 @@ Examples / 示例:
 - `feat: Add world data reader`
 - `test: Cover missing creature templates`
 - `docs: Document development workflow`
+
+## Rust CI / 持续集成
+
+[GitHub Actions](https://github.com/wolone/azerothcore-rust/actions) checks Rust changes on pushes to
+`develop` and pull requests targeting it. The workflow runs formatting checks, Clippy, unit tests,
+and a CLI smoke test on a disposable MySQL 8.4 fixture. It uses no production database or repository
+secrets. If the fork has Actions disabled, enable it from the repository's Actions tab first.
+
+修改 `rust/` 或 [Rust CI 工作流](../.github/workflows/rust-ci.yml) 时，推送到 `develop` 或向
+`develop` 提交 PR 会触发格式检查、Clippy、单元测试和临时 MySQL 8.4 验证。不会连接线上库，
+也不需要仓库密钥。如果 fork 未启用 Actions，需要先在仓库的 Actions 页启用。

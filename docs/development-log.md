@@ -6,6 +6,11 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Configured Rust CI for `develop` with formatting, linting, unit tests, and an isolated MySQL CLI smoke test.
+- 为 `develop` 配置 Rust CI：格式检查、Clippy、单元测试和隔离的 MySQL 命令行验证。
+
+### First Rust component / 首个 Rust 组件
+
 - Added the first [Rust world-data tool](world-spawns.md): query one map’s primary-template NPC spawn rows without writing to the database.
 - Checked the exact SQL on a synthetic fixture: map filter, GUID order, repeated templates, missing templates, and Unicode names.
 - Rust compilation and MySQL verification remain pending; no C++ code or SQL migrations changed.

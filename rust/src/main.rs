@@ -7,7 +7,10 @@ use std::{
     process::ExitCode,
 };
 
-const USAGE: &str = "Usage: acore-world-spawns <MAP_ID>\nSet ACORE_WORLD_DATABASE_URL to a migrated world database.";
+const USAGE: &str = concat!(
+    "Usage: acore-world-spawns <MAP_ID>\n",
+    "Set ACORE_WORLD_DATABASE_URL to a migrated world database.",
+);
 const QUERY: &str = "
     SELECT c.guid, c.id, c.map, t.name, c.position_x, c.position_y, c.position_z, c.orientation
     FROM creature AS c
@@ -76,7 +79,7 @@ async fn run(map: u16) -> Result<(), Box<dyn Error>> {
         .bind(map)
         .fetch_all(&mut db)
         .await
-        .map_err(|e| format!("world query failed (expected migrated schema with creature.id): {e}"))?;
+        .map_err(|e| format!("world query failed (expected creature.id): {e}"))?;
 
     let mut out = io::BufWriter::new(io::stdout().lock());
     for row in rows {
@@ -126,7 +129,8 @@ mod tests {
     #[test]
     fn writes_one_json_line_per_spawn_with_unicode_names() {
         let mut out = Vec::new();
-        write_spawn(&mut out, (42, 7, 1, "守卫\n\"甲\"".into(), -1.5, 2.0, 3.0, 0.5)).unwrap();
+        let row = (42, 7, 1, "守卫\n\"甲\"".into(), -1.5, 2.0, 3.0, 0.5);
+        write_spawn(&mut out, row).unwrap();
         let line = std::str::from_utf8(&out).unwrap();
         assert!(line.ends_with('\n'));
         assert_eq!(line.lines().count(), 1);
