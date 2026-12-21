@@ -109,6 +109,7 @@ jobs:
           cargo run --quiet -- 1 > "$RUNNER_TEMP/acore-spawns.jsonl"
           cargo run --quiet -- 65535 > "$RUNNER_TEMP/acore-empty.jsonl"
           cargo run --quiet -- 1 --choices > "$RUNNER_TEMP/acore-choices.jsonl"
+          cargo run --quiet -- 1 --choices --near 4 5 5 > "$RUNNER_TEMP/acore-near.jsonl"
           python3 - "$RUNNER_TEMP" <<'PY'
           import json
           import sys
@@ -134,4 +135,5 @@ jobs:
               dict(rows[1], choices=[]),
               dict(rows[2], choices=[]),
           ], choices
+          assert read_jsonl("acore-near.jsonl") == [choices[0], choices[2]]
           PY

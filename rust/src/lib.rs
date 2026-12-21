@@ -4,6 +4,9 @@ use serde::Serialize;
 use sqlx::MySqlConnection;
 use std::collections::HashMap;
 
+mod visibility;
+pub use visibility::ViewArea;
+
 const SPAWNS: &str = "
     SELECT c.guid, c.id, c.map, t.name, c.position_x, c.position_y, c.position_z, c.orientation
     FROM creature AS c

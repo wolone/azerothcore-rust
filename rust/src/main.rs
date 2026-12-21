@@ -1,4 +1,4 @@
-use acore_world_spawns::{load_spawn_choices, load_spawns, Spawn, SpawnChoice};
+use acore_world_spawns::{load_spawn_choices, load_spawns, Spawn, SpawnChoice, ViewArea};
 use serde::Serialize;
 use sqlx::{mysql::MySqlConnectOptions, ConnectOptions};
 use std::{
@@ -9,12 +9,13 @@ use std::{
 };
 
 const USAGE: &str = concat!(
-    "Usage: acore-world-spawns <MAP_ID> [--choices]\n",
+    "Usage: acore-world-spawns <MAP_ID> [--choices] [--near X Y RADIUS]\n",
     "Set ACORE_WORLD_DATABASE_URL to a migrated world database.",
 );
 struct Args {
     map: u16,
     choices: bool,
+    near: Option<ViewArea>,
 }
 
 #[derive(Serialize)]
@@ -34,12 +35,28 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, &'
     let map = arg
         .parse()
         .map_err(|_| "map ID must be an integer from 0 to 65535")?;
-    let choices = match option.as_deref() {
-        None => false,
-        Some("--choices") if args.next().is_none() => true,
-        _ => return Err("expected <MAP_ID> followed by optional --choices"),
-    };
-    Ok(Some(Args { map, choices }))
+    let mut choices = false;
+    let mut near = None;
+    let mut options = option.into_iter().chain(args);
+    while let Some(flag) = options.next() {
+        match flag.as_str() {
+            "--choices" if !choices => choices = true,
+            "--near" if near.is_none() => {
+                let mut coordinate = || {
+                    options
+                        .next()
+                        .and_then(|value| value.parse().ok())
+                        .ok_or("--near requires X Y RADIUS")
+                };
+                near = Some(
+                    ViewArea::new(coordinate()?, coordinate()?, coordinate()?)
+                        .ok_or("--near requires finite coordinates and a non-negative radius")?,
+                );
+            }
+            _ => return Err("unknown or repeated option"),
+        }
+    }
+    Ok(Some(Args { map, choices, near }))
 }
 
 fn write_spawn(
@@ -76,6 +93,9 @@ async fn run(args: Args) -> Result<(), Box<dyn Error>> {
 
     let mut out = io::BufWriter::new(io::stdout().lock());
     for spawn in &rows {
+        if args.near.is_some_and(|area| !area.contains(spawn.x, spawn.y)) {
+            continue;
+        }
         let entries = choices
             .as_ref()
             .map(|groups| groups.get(&spawn.guid).map_or(&[][..], Vec::as_slice));
@@ -117,6 +137,7 @@ mod tests {
         let default = parse(&["0"]).unwrap().unwrap();
         assert_eq!(default.map, 0);
         assert!(!default.choices);
+        assert!(default.near.is_none());
         let explicit = parse(&["65535", "--choices"]).unwrap().unwrap();
         assert_eq!(explicit.map, u16::MAX);
         assert!(explicit.choices);
@@ -125,6 +146,15 @@ mod tests {
         assert!(parse(&["-1"]).is_err());
         assert!(parse(&["1", "2"]).is_err());
         assert!(parse(&["1", "--choices", "--choices"]).is_err());
+        assert!(parse(&["1", "--near", "0", "1"]).is_err());
+        assert!(parse(&["1", "--near", "0", "1", "-2"]).is_err());
+        assert!(parse(&["1", "--near", "NaN", "1", "2"]).is_err());
+
+        let nearby = parse(&["1", "--near", "-4", "5", "0", "--choices"])
+            .unwrap()
+            .unwrap();
+        assert!(nearby.choices);
+        assert!(nearby.near.unwrap().contains(-4.0, 5.0));
     }
 
     #[test]

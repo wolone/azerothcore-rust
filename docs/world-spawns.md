@@ -41,6 +41,13 @@ The full configured list is returned, including the primary template if present.
 validate candidate templates, normalize weights, select a template, or apply spawn groups, events, pools, or phases.
 The library exposes `load_spawns` and `load_spawn_choices` for other Rust components.
 
+To filter a single map to a circular area, use `--near X Y RADIUS`. The radius is in map units,
+includes the boundary, and ignores height. It can be combined with `--choices`:
+
+```sh
+cargo run --manifest-path rust/Cargo.toml -- 0 --near -8949 524 80 --choices
+```
+
 ## 简体中文
 
 首个 Rust 组件从隔离且已迁移的 AzerothCore MySQL 世界库读取**一张地图**的 NPC 刷新记录。
@@ -63,3 +70,6 @@ NPC 列表，不应用刷新组、事件、刷新池或位面规则。
 此时输出增加 `choices`，按 `Idx` 排列，包含模板 `entry` 和原始 `weight`；没有配置时为 `[]`。
 如主模板本身也在候选表中，会原样保留。工具不验证候选模板、不归一化权重，也不做随机抽选。
 其他 Rust 组件可复用库里的 `load_spawns` 和 `load_spawn_choices`。
+
+`--near X Y RADIUS` 可筛选指定地图上的圆形区域，半径使用地图坐标单位，包含边界，
+不考虑高度，可与 `--choices` 同时使用。它只判断距离，不判断遮挡或计算游戏内可见性。

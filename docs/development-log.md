@@ -6,10 +6,18 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Added a reusable XY radius filter and optional `--near X Y RADIUS` for spawn records on a single map.
+- Extended MySQL CLI verification to combine the radius filter and template choice output.
+- 新增可复用的单地图 XY 半径筛选，命令行可用 `--near X Y RADIUS`，并在 MySQL 测试中验证它与候选模板输出组合使用。
+
+### NPC template choices / NPC 候选模板
+
 - Extracted reusable Rust world-data readers and added optional `--choices` output for raw NPC template weights.
 - Extended the MySQL smoke fixture to cover choice ordering, spawn type isolation, and unchanged default output.
 - 提取可复用的 Rust 世界数据读取模块，新增可选的 `--choices` 输出，显示 NPC 候选模板原始权重。
 - 扩展 MySQL 验证数据，覆盖候选项排序、刷新类型隔离和默认输出兼容性。
+
+- [Choice reader CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50922572691), including MySQL verification and unchanged default output.
 
 ### Rust CI setup / Rust CI 配置
 
