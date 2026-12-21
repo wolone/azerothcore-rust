@@ -7,7 +7,9 @@ Record completed changes, verification results, and open questions here. Put the
 ## 2026-12-22
 
 - Configured Rust CI for `develop` with formatting, linting, unit tests, and an isolated MySQL CLI smoke test.
+- [The first run](https://github.com/wolone/azerothcore-rust/actions/runs/50921668221) passed formatting, Clippy, unit tests, and the MySQL 8.4 CLI smoke test.
 - 为 `develop` 配置 Rust CI：格式检查、Clippy、单元测试和隔离的 MySQL 命令行验证。
+- [首次运行](https://github.com/wolone/azerothcore-rust/actions/runs/50921668221)通过全部检查，验证了 Rust 构建及临时 MySQL 8.4 上的命令行查询。
 
 ### First Rust component / 首个 Rust 组件
 
