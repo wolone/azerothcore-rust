@@ -109,3 +109,10 @@ resulting NPC GUID changes. The test does not open a socket or process a live cl
 ```sh
 cargo test --manifest-path rust/Cargo.toml --features wrath-wire wrath::tests
 ```
+
+`BoundMovementView` keeps one view bound to the server-selected mover GUID and map.
+Passing a different GUID or invalid coordinates returns an error without updating the view.
+This is not session authentication, collision detection, or movement-speed validation.
+
+`BoundMovementView` 将视野绑定到服务端选定的角色 GUID 和地图。GUID 不匹配或坐标无效时会拒绝，
+并保留原有视野状态。这不替代会话认证、碰撞检查或移动速度验证。

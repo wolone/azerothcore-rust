@@ -6,10 +6,17 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Bound each movement view to a server-selected mover and map. Rejected GUIDs and invalid positions leave the view unchanged.
+- 将移动视野绑定到服务端选定的角色和地图，拒绝其他角色的消息和无效坐标，不改变现有视野。
+
+### Wrath heartbeat adapter / 3.3.5a 心跳适配
+
 - Added an optional Wrath 3.3.5a movement heartbeat adapter using the existing `wow_world_messages` crate.
 - Added a synthetic frame test that decodes a position and exercises the existing NPC visibility tracker.
 - 新增可选的 3.3.5a 移动心跳适配器，用合成消息验证解码位置后能驱动现有 NPC 视野差量。
 - 本阶段不接入网络、不处理账号认证，也不将客户端坐标直接视为服务端权威状态。
+
+- [Heartbeat adapter CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50925432452) with the optional feature enabled.
 
 ### Offline map replay / 离线地图回放
 

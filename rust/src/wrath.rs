@@ -1,7 +1,7 @@
 //! Adapter for already-decoded Wrath movement messages.
 
-use crate::ViewArea;
-use wow_world_messages::wrath::MSG_MOVE_HEARTBEAT;
+use crate::{Spawn, ViewArea, VisibilityDelta, VisibilityTracker};
+use wow_world_messages::{wrath::MSG_MOVE_HEARTBEAT, Guid};
 
 /// Converts a decoded 3.3.5a heartbeat position to an XY view area.
 ///
@@ -15,10 +15,52 @@ pub fn heartbeat_view_area(message: &MSG_MOVE_HEARTBEAT, radius: f32) -> Option<
     ViewArea::new(position.x, position.y, radius)
 }
 
+/// A rejected heartbeat leaves the current view unchanged.
+#[derive(Debug, PartialEq, Eq)]
+pub enum HeartbeatRejected {
+    WrongMover,
+    InvalidPosition,
+}
+
+/// An offline or post-validation view bound to one server-selected mover and map.
+///
+/// This does not authenticate a user session or validate movement speed or terrain.
+pub struct BoundMovementView {
+    mover: Guid,
+    radius: f32,
+    tracker: VisibilityTracker,
+}
+
+impl BoundMovementView {
+    pub fn new(mover: Guid, map: u16, radius: f32) -> Option<Self> {
+        if mover.is_zero() {
+            return None;
+        }
+        ViewArea::new(0.0, 0.0, radius)?;
+        Some(Self {
+            mover,
+            radius,
+            tracker: VisibilityTracker::new(map),
+        })
+    }
+
+    pub fn apply_heartbeat(
+        &mut self,
+        message: &MSG_MOVE_HEARTBEAT,
+        spawns: &[Spawn],
+    ) -> Result<VisibilityDelta, HeartbeatRejected> {
+        if message.guid != self.mover {
+            return Err(HeartbeatRejected::WrongMover);
+        }
+        let area =
+            heartbeat_view_area(message, self.radius).ok_or(HeartbeatRejected::InvalidPosition)?;
+        Ok(self.tracker.update(area, spawns))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Spawn, VisibilityDelta, VisibilityTracker};
     use wow_world_messages::wrath::opcodes::ClientOpcodeMessage;
 
     // Synthetic in-memory client frame: packed GUID 42 and movement at [15, 0, 1.5].
@@ -67,5 +109,52 @@ mod tests {
         message.info.position.z = 0.0;
         message.info.orientation = f32::INFINITY;
         assert!(heartbeat_view_area(&message, 3.0).is_none());
+    }
+
+    #[test]
+    fn a_rejected_mover_or_position_does_not_change_the_view() {
+        let mut view = BoundMovementView::new(Guid::new(42), 0, 3.0).unwrap();
+        assert!(BoundMovementView::new(Guid::zero(), 0, 3.0).is_none());
+        assert!(BoundMovementView::new(Guid::new(42), 0, -1.0).is_none());
+        let spawns = [
+            Spawn::from((1, 5, 0, "Near origin".into(), 1.0, 0.0, 0.0, 0.0)),
+            Spawn::from((2, 5, 0, "Near second point".into(), 16.0, 0.0, 0.0, 0.0)),
+        ];
+        let original = MSG_MOVE_HEARTBEAT {
+            guid: Guid::new(42),
+            ..Default::default()
+        };
+        assert_eq!(
+            view.apply_heartbeat(&original, &spawns).unwrap().entered,
+            vec![1]
+        );
+
+        let mut wrong_mover = original.clone();
+        wrong_mover.guid = Guid::new(43);
+        wrong_mover.info.position.x = 15.0;
+        assert_eq!(
+            view.apply_heartbeat(&wrong_mover, &spawns),
+            Err(HeartbeatRejected::WrongMover)
+        );
+
+        let mut invalid_position = original.clone();
+        invalid_position.info.position.x = f32::NAN;
+        assert_eq!(
+            view.apply_heartbeat(&invalid_position, &spawns),
+            Err(HeartbeatRejected::InvalidPosition)
+        );
+
+        let unchanged = view.apply_heartbeat(&original, &spawns).unwrap();
+        assert!(unchanged.entered.is_empty());
+        assert!(unchanged.left.is_empty());
+        let mut valid_move = original;
+        valid_move.info.position.x = 15.0;
+        assert_eq!(
+            view.apply_heartbeat(&valid_move, &spawns),
+            Ok(VisibilityDelta {
+                entered: vec![2],
+                left: vec![1],
+            })
+        );
     }
 }
