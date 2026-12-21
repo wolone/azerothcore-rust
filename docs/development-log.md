@@ -11,6 +11,9 @@ Record completed changes, verification results, and open questions here. Put the
 - 新增离线地图回放示例，从导出的刷新数据和 JSON 路径逐帧生成视野差量。
 - CI 缩小检出范围，并用 MySQL 命令行测试的同一份数据验证回放。
 
+- [Replay CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50924160403), including the full route test against exported MySQL fixture data.
+- 下一阶段：评估 [`wow_world_messages`](https://docs.rs/wow_world_messages/latest/wow_world_messages/) 的 3.3.5a（12340）消息类型，先验证移动消息载荷与现有视野模型能否在离线测试中对接。暂未进行客户端联调。
+
 ### Movement visibility deltas / 移动视野差量
 
 - Added a single-map visibility tracker that reports deterministic entered and left GUIDs between updates.
