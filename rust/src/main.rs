@@ -1,4 +1,7 @@
-use acore_world_spawns::{load_spawn_choices, load_spawns, Spawn, SpawnChoice, ViewArea};
+use acore_world_spawns::{
+    load_creature_models, load_spawn_choices, load_spawns, CreatureModel, Spawn, SpawnChoice,
+    ViewArea,
+};
 use serde::Serialize;
 use sqlx::{mysql::MySqlConnectOptions, ConnectOptions};
 use std::{
@@ -9,12 +12,13 @@ use std::{
 };
 
 const USAGE: &str = concat!(
-    "Usage: acore-world-spawns <MAP_ID> [--choices] [--near X Y RADIUS]\n",
+    "Usage: acore-world-spawns <MAP_ID> [--choices] [--models] [--near X Y RADIUS]\n",
     "Set ACORE_WORLD_DATABASE_URL to a migrated world database.",
 );
 struct Args {
     map: u16,
     choices: bool,
+    models: bool,
     near: Option<ViewArea>,
 }
 
@@ -24,6 +28,8 @@ struct SpawnOutput<'a> {
     spawn: &'a Spawn,
     #[serde(skip_serializing_if = "Option::is_none")]
     choices: Option<&'a [SpawnChoice]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    models: Option<&'a [CreatureModel]>,
 }
 
 fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, &'static str> {
@@ -36,11 +42,13 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, &'
         .parse()
         .map_err(|_| "map ID must be an integer from 0 to 65535")?;
     let mut choices = false;
+    let mut models = false;
     let mut near = None;
     let mut options = option.into_iter().chain(args);
     while let Some(flag) = options.next() {
         match flag.as_str() {
             "--choices" if !choices => choices = true,
+            "--models" if !models => models = true,
             "--near" if near.is_none() => {
                 let mut coordinate = || {
                     options
@@ -56,15 +64,16 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, &'
             _ => return Err("unknown or repeated option"),
         }
     }
-    Ok(Some(Args { map, choices, near }))
+    Ok(Some(Args {
+        map,
+        choices,
+        models,
+        near,
+    }))
 }
 
-fn write_spawn(
-    out: &mut impl Write,
-    spawn: &Spawn,
-    choices: Option<&[SpawnChoice]>,
-) -> io::Result<()> {
-    serde_json::to_writer(&mut *out, &SpawnOutput { spawn, choices })?;
+fn write_spawn(out: &mut impl Write, row: &SpawnOutput<'_>) -> io::Result<()> {
+    serde_json::to_writer(&mut *out, row)?;
     writeln!(out)
 }
 
@@ -91,6 +100,16 @@ async fn run(args: Args) -> Result<(), Box<dyn Error>> {
         None
     };
 
+    let models = if args.models {
+        Some(
+            load_creature_models(&mut db, args.map)
+                .await
+                .map_err(|e| format!("model query failed (expected creature_template_model): {e}"))?,
+        )
+    } else {
+        None
+    };
+
     let mut out = io::BufWriter::new(io::stdout().lock());
     for spawn in &rows {
         if args
@@ -102,7 +121,15 @@ async fn run(args: Args) -> Result<(), Box<dyn Error>> {
         let entries = choices
             .as_ref()
             .map(|groups| groups.get(&spawn.guid).map_or(&[][..], Vec::as_slice));
-        write_spawn(&mut out, spawn, entries)?;
+        let displays = models
+            .as_ref()
+            .map(|groups| groups.get(&spawn.entry).map_or(&[][..], Vec::as_slice));
+        let row = SpawnOutput {
+            spawn,
+            choices: entries,
+            models: displays,
+        };
+        write_spawn(&mut out, &row)?;
     }
     out.flush()?;
     Ok(())
@@ -140,6 +167,7 @@ mod tests {
         let default = parse(&["0"]).unwrap().unwrap();
         assert_eq!(default.map, 0);
         assert!(!default.choices);
+        assert!(!default.models);
         assert!(default.near.is_none());
         let explicit = parse(&["65535", "--choices"]).unwrap().unwrap();
         assert_eq!(explicit.map, u16::MAX);
@@ -149,6 +177,8 @@ mod tests {
         assert!(parse(&["-1"]).is_err());
         assert!(parse(&["1", "2"]).is_err());
         assert!(parse(&["1", "--choices", "--choices"]).is_err());
+        assert!(parse(&["1", "--models"]).unwrap().unwrap().models);
+        assert!(parse(&["1", "--models", "--models"]).is_err());
         assert!(parse(&["1", "--near", "0", "1"]).is_err());
         assert!(parse(&["1", "--near", "0", "1", "-2"]).is_err());
         assert!(parse(&["1", "--near", "NaN", "1", "2"]).is_err());
@@ -164,7 +194,12 @@ mod tests {
     fn writes_one_json_line_per_spawn_with_unicode_names() {
         let mut out = Vec::new();
         let spawn = Spawn::from((42, 7, 1, "守卫\n\"甲\"".into(), -1.5, 2.0, 3.0, 0.5));
-        write_spawn(&mut out, &spawn, None).unwrap();
+        let row = SpawnOutput {
+            spawn: &spawn,
+            choices: None,
+            models: None,
+        };
+        write_spawn(&mut out, &row).unwrap();
         let line = std::str::from_utf8(&out).unwrap();
         assert!(line.ends_with('\n'));
         assert_eq!(line.lines().count(), 1);

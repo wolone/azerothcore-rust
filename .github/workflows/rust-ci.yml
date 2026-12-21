@@ -85,13 +85,24 @@ jobs:
             PRIMARY KEY (spawnType, spawnId, Idx),
             UNIQUE KEY (spawnType, spawnId, entry)
           );
-          INSERT INTO creature_template VALUES (7, '守卫'), (8, 'Wolf');
+          CREATE TABLE creature_template_model (
+            CreatureID INT UNSIGNED NOT NULL,
+            Idx SMALLINT UNSIGNED NOT NULL,
+            CreatureDisplayID INT UNSIGNED NOT NULL,
+            DisplayScale FLOAT NOT NULL,
+            Probability FLOAT NOT NULL,
+            PRIMARY KEY (CreatureID, Idx)
+          );
+          INSERT INTO creature_template VALUES (7, '守卫'), (8, 'Wolf'), (9, 'Other map');
+          INSERT INTO creature_template_model VALUES
+            (7, 1, 200, 1.25, 0.25), (7, 0, 100, 1, 0.75), (9, 0, 300, 1, 1);
           INSERT INTO creature VALUES
             (13, 7, 2, 1, 2, 3, 0),
             (11, 7, 1, -1.5, 2, 3, 0.5),
             (10, 7, 1, 4, 5, 6, 1),
             (12, 999, 1, 0, 0, 0, 0),
-            (14, 8, 1, 7, 8, 9, 0.25);
+            (14, 8, 1, 7, 8, 9, 0.25),
+            (15, 9, 2, 0, 0, 0, 0);
           INSERT INTO spawn_entry VALUES
             (0, 10, 2, 7, 1),
             (0, 10, 0, 8, 3),
@@ -111,6 +122,8 @@ jobs:
           cargo run --quiet -- 65535 > "$RUNNER_TEMP/acore-empty.jsonl"
           cargo run --quiet -- 1 --choices > "$RUNNER_TEMP/acore-choices.jsonl"
           cargo run --quiet -- 1 --choices --near 4 5 5 > "$RUNNER_TEMP/acore-near.jsonl"
+          cargo run --quiet -- 1 --models > "$RUNNER_TEMP/acore-models.jsonl"
+          cargo run --quiet -- 1 --models --choices --near 4 5 5 > "$RUNNER_TEMP/acore-combined.jsonl"
           printf '%s\n' '[[4,5],[-1.5,2],[-1.5,2],[100,100]]' > "$RUNNER_TEMP/acore-route.json"
           cargo run --quiet --example map_replay -- 1 5 "$RUNNER_TEMP/acore-route.json" \
             < "$RUNNER_TEMP/acore-spawns.jsonl" > "$RUNNER_TEMP/acore-replay.jsonl"
@@ -140,6 +153,16 @@ jobs:
               dict(rows[2], choices=[]),
           ], choices
           assert read_jsonl("acore-near.jsonl") == [choices[0], choices[2]]
+          models = [
+              dict(index=0, display_id=100, scale=1, weight=0.75),
+              dict(index=1, display_id=200, scale=1.25, weight=0.25),
+          ]
+          assert read_jsonl("acore-models.jsonl") == [
+              dict(rows[0], models=models), dict(rows[1], models=models), dict(rows[2], models=[]),
+          ]
+          assert read_jsonl("acore-combined.jsonl") == [
+              dict(choices[0], models=models), dict(choices[2], models=[]),
+          ]
           assert read_jsonl("acore-replay.jsonl") == [
               dict(frame=0, position=[4, 5], entered=[10, 14], left=[]),
               dict(frame=1, position=[-1.5, 2], entered=[11], left=[10, 14]),

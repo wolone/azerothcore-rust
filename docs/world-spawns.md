@@ -123,3 +123,19 @@ The offline test encodes and decodes the server frame without opening a connecti
 
 `out_of_range_update` 把离开视野的 NPC 转成 3.3.5a 的 `SMSG_UPDATE_OBJECT` 区块。
 调用方必须提供运行时对象 GUID；不能用数据库刷新 ID 代替。当前仅离线验证编码和解码，不发送给客户端。
+
+## NPC model data / NPC 模型数据
+
+With `--models`, each row includes the configured models for its **primary** template, ordered by
+`Idx`: model index, display ID, scale, and raw weight. This mode needs read access to
+[`creature_template_model`](https://www.azerothcore.org/wiki/creature_template_model).
+A missing configuration produces `models: []`. The reader does not choose a model, apply runtime
+overrides, or check client data files. It can be combined with `--choices` and `--near`.
+
+`--models` 会按 `Idx` 返回 NPC **主模板**配置的模型索引、显示 ID、缩放和原始权重。
+无配置时输出 `models: []`；不自动选模型、不处理运行时覆盖，也不检查客户端数据文件。
+可与 `--choices`、`--near` 同时使用，默认输出保持不变。
+
+```sh
+cargo run --manifest-path rust/Cargo.toml -- 0 --models
+```

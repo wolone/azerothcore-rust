@@ -6,12 +6,18 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Added an optional NPC model query for primary templates: display ID, scale, index, and raw weight.
+- Extended the isolated MySQL test to cover model order, shared templates, empty model lists, and combined options.
+- 新增 NPC 主模板的模型数据查询，保留显示 ID、缩放、模型索引和原始权重。默认输出不变。
+- 扩展隔离 MySQL 测试，覆盖模型排序、多个刷新点共享模板、无模型及选项组合。
+
+### Out-of-range objects / NPC 离开视野
+
 - Added an outbound Wrath out-of-range object block for NPCs that leave the simulated view.
 - The adapter requires runtime GUIDs and does not treat database spawn IDs as client-visible IDs.
 - 新增离线编码 NPC 离开视野的 3.3.5a 对象更新，要求调用方提供运行时对象 GUID。
 
 - [Out-of-range object CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50926141142), including offline server-frame encoding and decoding.
-- 下一阶段：读出 [`creature_template_model`](https://www.azerothcore.org/wiki/creature_template_model) 的模型 ID 和缩放，为 NPC 进入视野的对象创建消息准备数据。使用显式运行时对象 GUID，不把数据库刷新 ID 直接当作客户端对象 GUID。
 
 ### Bound movement view / 绑定角色视野
 
