@@ -147,3 +147,10 @@ a real client rendering the NPC.
 
 `npc_create_update` 编码 NPC 进入视野时的 3.3.5a 创建区块。调用方需提供运行时 GUID、已选模型、
 初始属性和移动速度。离线测试用同一个 GUID 验证创建和移除，不代表原版客户端已实际显示 NPC。
+
+`visibility_update` can put the out-of-range block and subsequent NPC create blocks in one
+3.3.5a update. If any required runtime GUID, model, or unit state cannot be resolved, it returns
+an error rather than a partial packet.
+
+`visibility_update` 可把离开范围区块和随后的 NPC 创建区块合成一条 3.3.5a 更新消息。
+如果解析不到需要的运行时 GUID、模型或单位状态，会返回错误，不交付半条消息。

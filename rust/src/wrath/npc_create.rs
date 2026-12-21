@@ -47,6 +47,17 @@ pub fn npc_create_update(
     model: &CreatureModel,
     state: &NpcInitialState,
 ) -> Result<SMSG_UPDATE_OBJECT, InvalidNpcCreate> {
+    Ok(SMSG_UPDATE_OBJECT {
+        objects: vec![npc_create_object(spawn, runtime_guid, model, state)?],
+    })
+}
+
+pub(super) fn npc_create_object(
+    spawn: &Spawn,
+    runtime_guid: Guid,
+    model: &CreatureModel,
+    state: &NpcInitialState,
+) -> Result<Object, InvalidNpcCreate> {
     let entry = i32::try_from(spawn.entry).map_err(|_| InvalidNpcCreate::Identifier)?;
     let display = i32::try_from(model.display_id).map_err(|_| InvalidNpcCreate::Identifier)?;
     if runtime_guid.is_zero() || entry == 0 || display == 0 {
@@ -121,20 +132,21 @@ pub fn npc_create_update(
         .set_unit_maxhealth(max_health)
         .set_unit_level(i32::from(state.level))
         .finalize();
-    Ok(SMSG_UPDATE_OBJECT {
-        objects: vec![Object::CreateObject {
-            guid3: runtime_guid,
-            mask2: UpdateMask::Unit(unit),
-            movement2: movement,
-            object_type: ObjectType::Unit,
-        }],
+    Ok(Object::CreateObject {
+        guid3: runtime_guid,
+        mask2: UpdateMask::Unit(unit),
+        movement2: movement,
+        object_type: ObjectType::Unit,
     })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{wrath::out_of_range_update, ViewArea, VisibilityTracker};
+    use crate::{
+        wrath::{out_of_range_update, visibility_update, NpcCreateData, VisibilityUpdateError},
+        ViewArea, VisibilityDelta, VisibilityTracker,
+    };
     use wow_world_messages::wrath::{opcodes::ServerOpcodeMessage, ServerMessage};
 
     fn initial_state() -> NpcInitialState {
@@ -242,5 +254,57 @@ mod tests {
             npc_create_update(&spawn, guid, &model, &state).unwrap_err(),
             InvalidNpcCreate::UnitState
         );
+    }
+
+    #[test]
+    fn a_single_visibility_update_contains_removal_then_creation() {
+        let spawn = Spawn::from((7, 3, 0, "Guard".into(), 4.0, 5.0, 6.0, 0.5));
+        let model = CreatureModel {
+            index: 1,
+            display_id: 200,
+            scale: 1.25,
+            weight: 1.0,
+        };
+        let state = initial_state();
+        let delta = VisibilityDelta {
+            entered: vec![7],
+            left: vec![8],
+        };
+        let dropped = Guid::new(3008);
+        let added = Guid::new(3007);
+        let output = visibility_update(
+            &delta,
+            |id| (id == 8).then_some(dropped),
+            |id| {
+                (id == 7).then_some(NpcCreateData {
+                    spawn: &spawn,
+                    guid: added,
+                    model: &model,
+                    state: &state,
+                })
+            },
+        )
+        .unwrap()
+        .unwrap();
+        let result = decode(&output);
+        let [Object::OutOfRangeObjects { guids }, Object::CreateObject { guid3, .. }] =
+            result.objects.as_slice()
+        else {
+            panic!("expected removal and then NPC creation");
+        };
+        assert_eq!(guids, &[dropped]);
+        assert_eq!(*guid3, added);
+
+        assert_eq!(
+            visibility_update(&delta, |_| Some(dropped), |_| None).unwrap_err(),
+            VisibilityUpdateError::MissingCreateData(7)
+        );
+        let empty = VisibilityDelta {
+            entered: vec![],
+            left: vec![],
+        };
+        assert!(visibility_update(&empty, |_| unreachable!(), |_| unreachable!())
+            .unwrap()
+            .is_none());
     }
 }

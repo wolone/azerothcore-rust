@@ -6,10 +6,18 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Combined NPC removal and creation blocks in a single Wrath visibility update with removal first.
+- Missing runtime data fails the whole packet build; an empty delta does not produce a packet.
+- 将 NPC 离开和进入视野合成一条更新消息，先移除后创建；数据不齐就报错，空差量不发包。
+
+### NPC creation / NPC 进入视野
+
 - Added Wrath NPC create blocks using supplied runtime identity, selected model, position, and initial unit values.
 - Added an offline enter/leave test with the same runtime object GUID and input checks for invalid identity and state.
 - 新增 3.3.5a NPC 创建区块，使用调用方提供的运行时 GUID、模型、坐标和初始属性。
 - 增加离线进出视野编码测试，同一个运行时 GUID 对应创建和移除；尚未联调原版客户端。
+
+- [NPC creation CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50930113308) with an offline enter/leave roundtrip.
 
 ### NPC model data / NPC 模型数据
 

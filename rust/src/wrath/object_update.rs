@@ -1,4 +1,5 @@
-use crate::VisibilityDelta;
+use super::npc_create::{npc_create_object, InvalidNpcCreate, NpcInitialState};
+use crate::{CreatureModel, Spawn, VisibilityDelta};
 use wow_world_messages::{
     wrath::{Object, SMSG_UPDATE_OBJECT},
     Guid,
@@ -32,6 +33,51 @@ pub fn out_of_range_update(
     Ok(Some(SMSG_UPDATE_OBJECT {
         objects: vec![Object::OutOfRangeObjects { guids }],
     }))
+}
+
+pub struct NpcCreateData<'a> {
+    pub spawn: &'a Spawn,
+    pub guid: Guid,
+    pub model: &'a CreatureModel,
+    pub state: &'a NpcInitialState,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum VisibilityUpdateError {
+    MissingRemovalGuid(MissingRuntimeGuid),
+    MissingCreateData(u32),
+    MismatchedCreateSpawn(u32),
+    InvalidCreate {
+        spawn_id: u32,
+        error: InvalidNpcCreate,
+    },
+}
+
+/// Builds one Wrath update from a visibility delta, with removals before creations.
+/// No partial update is returned if any required runtime data is missing.
+pub fn visibility_update<'a>(
+    delta: &VisibilityDelta,
+    resolve_left: impl FnMut(u32) -> Option<Guid>,
+    mut resolve_entered: impl FnMut(u32) -> Option<NpcCreateData<'a>>,
+) -> Result<Option<SMSG_UPDATE_OBJECT>, VisibilityUpdateError> {
+    let mut objects = out_of_range_update(delta, resolve_left)
+        .map_err(VisibilityUpdateError::MissingRemovalGuid)?
+        .map_or_else(Vec::new, |packet| packet.objects);
+    for &spawn_id in &delta.entered {
+        let Some(data) = resolve_entered(spawn_id) else {
+            return Err(VisibilityUpdateError::MissingCreateData(spawn_id));
+        };
+        if data.spawn.guid != spawn_id {
+            return Err(VisibilityUpdateError::MismatchedCreateSpawn(spawn_id));
+        }
+        let object = npc_create_object(data.spawn, data.guid, data.model, data.state)
+            .map_err(|error| VisibilityUpdateError::InvalidCreate { spawn_id, error })?;
+        objects.push(object);
+    }
+    if objects.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(SMSG_UPDATE_OBJECT { objects }))
 }
 
 #[cfg(test)]
