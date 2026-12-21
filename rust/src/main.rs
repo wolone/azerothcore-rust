@@ -1,5 +1,6 @@
+use acore_world_spawns::{load_spawn_choices, load_spawns, Spawn, SpawnChoice};
 use serde::Serialize;
-use sqlx::{mysql::MySqlConnectOptions, ConnectOptions, MySqlConnection};
+use sqlx::{mysql::MySqlConnectOptions, ConnectOptions};
 use std::{
     env,
     error::Error,
@@ -8,82 +9,77 @@ use std::{
 };
 
 const USAGE: &str = concat!(
-    "Usage: acore-world-spawns <MAP_ID>\n",
+    "Usage: acore-world-spawns <MAP_ID> [--choices]\n",
     "Set ACORE_WORLD_DATABASE_URL to a migrated world database.",
 );
-const QUERY: &str = "
-    SELECT c.guid, c.id, c.map, t.name, c.position_x, c.position_y, c.position_z, c.orientation
-    FROM creature AS c
-    INNER JOIN creature_template AS t ON t.entry = c.id
-    WHERE c.map = ?
-    ORDER BY c.guid
-";
-
-type SpawnRow = (u32, u32, u16, String, f32, f32, f32, f32);
-
-#[derive(Serialize)]
-struct Spawn {
-    guid: u32,
-    entry: u32,
+struct Args {
     map: u16,
-    name: String,
-    x: f32,
-    y: f32,
-    z: f32,
-    orientation: f32,
+    choices: bool,
 }
 
-fn parse_map(mut args: impl Iterator<Item = String>) -> Result<Option<u16>, &'static str> {
+#[derive(Serialize)]
+struct SpawnOutput<'a> {
+    #[serde(flatten)]
+    spawn: &'a Spawn,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    choices: Option<&'a [SpawnChoice]>,
+}
+
+fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, &'static str> {
     let arg = args.next().ok_or("a map ID is required")?;
-    if args.next().is_some() {
-        return Err("expected exactly one argument");
-    }
-    if matches!(arg.as_str(), "-h" | "--help") {
+    let option = args.next();
+    if matches!(arg.as_str(), "-h" | "--help") && option.is_none() {
         return Ok(None);
     }
-    arg.parse()
-        .map(Some)
-        .map_err(|_| "map ID must be an integer from 0 to 65535")
+    let map = arg
+        .parse()
+        .map_err(|_| "map ID must be an integer from 0 to 65535")?;
+    let choices = match option.as_deref() {
+        None => false,
+        Some("--choices") if args.next().is_none() => true,
+        _ => return Err("expected <MAP_ID> followed by optional --choices"),
+    };
+    Ok(Some(Args { map, choices }))
 }
 
 fn write_spawn(
     out: &mut impl Write,
-    (guid, entry, map, name, x, y, z, orientation): SpawnRow,
+    spawn: &Spawn,
+    choices: Option<&[SpawnChoice]>,
 ) -> io::Result<()> {
-    let spawn = Spawn {
-        guid,
-        entry,
-        map,
-        name,
-        x,
-        y,
-        z,
-        orientation,
-    };
-    serde_json::to_writer(&mut *out, &spawn)?;
+    serde_json::to_writer(&mut *out, &SpawnOutput { spawn, choices })?;
     writeln!(out)
 }
 
-async fn run(map: u16) -> Result<(), Box<dyn Error>> {
+async fn run(args: Args) -> Result<(), Box<dyn Error>> {
     let url = env::var("ACORE_WORLD_DATABASE_URL")
         .map_err(|_| "set ACORE_WORLD_DATABASE_URL to a MySQL world database URL")?;
     let options = url
         .parse::<MySqlConnectOptions>()
         .map_err(|_| "ACORE_WORLD_DATABASE_URL is not a valid MySQL connection URL")?;
-    let mut db: MySqlConnection = options
+    let mut db = options
         .connect()
         .await
         .map_err(|e| format!("could not connect to the world database: {e}"))?;
 
-    let rows = sqlx::query_as::<_, SpawnRow>(QUERY)
-        .bind(map)
-        .fetch_all(&mut db)
+    let rows = load_spawns(&mut db, args.map)
         .await
         .map_err(|e| format!("world query failed (expected creature.id): {e}"))?;
+    let choices = if args.choices {
+        let groups = load_spawn_choices(&mut db, args.map)
+            .await
+            .map_err(|e| format!("spawn choices query failed (expected spawn_entry): {e}"))?;
+        Some(groups)
+    } else {
+        None
+    };
 
     let mut out = io::BufWriter::new(io::stdout().lock());
-    for row in rows {
-        write_spawn(&mut out, row)?;
+    for spawn in &rows {
+        let entries = choices
+            .as_ref()
+            .map(|groups| groups.get(&spawn.guid).map_or(&[][..], Vec::as_slice));
+        write_spawn(&mut out, spawn, entries)?;
     }
     out.flush()?;
     Ok(())
@@ -91,12 +87,12 @@ async fn run(map: u16) -> Result<(), Box<dyn Error>> {
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
-    match parse_map(env::args().skip(1)) {
+    match parse_args(env::args().skip(1)) {
         Ok(None) => {
             println!("{USAGE}");
             ExitCode::SUCCESS
         }
-        Ok(Some(map)) => match run(map).await {
+        Ok(Some(args)) => match run(args).await {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
                 eprintln!("Error: {e}");
@@ -116,21 +112,26 @@ mod tests {
 
     #[test]
     fn validates_cli_arguments() {
-        let parse = |args: &[&str]| parse_map(args.iter().map(|arg| (*arg).to_owned()));
-        assert_eq!(parse(&["--help"]), Ok(None));
-        assert_eq!(parse(&["0"]), Ok(Some(0)));
-        assert_eq!(parse(&["65535"]), Ok(Some(u16::MAX)));
+        let parse = |args: &[&str]| parse_args(args.iter().map(|arg| (*arg).to_owned()));
+        assert!(matches!(parse(&["--help"]), Ok(None)));
+        let default = parse(&["0"]).unwrap().unwrap();
+        assert_eq!(default.map, 0);
+        assert!(!default.choices);
+        let explicit = parse(&["65535", "--choices"]).unwrap().unwrap();
+        assert_eq!(explicit.map, u16::MAX);
+        assert!(explicit.choices);
         assert!(parse(&[]).is_err());
         assert!(parse(&["65536"]).is_err());
         assert!(parse(&["-1"]).is_err());
         assert!(parse(&["1", "2"]).is_err());
+        assert!(parse(&["1", "--choices", "--choices"]).is_err());
     }
 
     #[test]
     fn writes_one_json_line_per_spawn_with_unicode_names() {
         let mut out = Vec::new();
-        let row = (42, 7, 1, "守卫\n\"甲\"".into(), -1.5, 2.0, 3.0, 0.5);
-        write_spawn(&mut out, row).unwrap();
+        let spawn = Spawn::from((42, 7, 1, "守卫\n\"甲\"".into(), -1.5, 2.0, 3.0, 0.5));
+        write_spawn(&mut out, &spawn, None).unwrap();
         let line = std::str::from_utf8(&out).unwrap();
         assert!(line.ends_with('\n'));
         assert_eq!(line.lines().count(), 1);

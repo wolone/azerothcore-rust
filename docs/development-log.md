@@ -6,6 +6,13 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Extracted reusable Rust world-data readers and added optional `--choices` output for raw NPC template weights.
+- Extended the MySQL smoke fixture to cover choice ordering, spawn type isolation, and unchanged default output.
+- 提取可复用的 Rust 世界数据读取模块，新增可选的 `--choices` 输出，显示 NPC 候选模板原始权重。
+- 扩展 MySQL 验证数据，覆盖候选项排序、刷新类型隔离和默认输出兼容性。
+
+### Rust CI setup / Rust CI 配置
+
 - Configured Rust CI for `develop` with formatting, linting, unit tests, and an isolated MySQL CLI smoke test.
 - [The first run](https://github.com/wolone/azerothcore-rust/actions/runs/50921668221) passed formatting, Clippy, unit tests, and the MySQL 8.4 CLI smoke test.
 - 为 `develop` 配置 Rust CI：格式检查、Clippy、单元测试和隔离的 MySQL 命令行验证。

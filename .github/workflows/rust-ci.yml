@@ -75,6 +75,15 @@ jobs:
             position_z FLOAT NOT NULL,
             orientation FLOAT NOT NULL
           );
+          CREATE TABLE spawn_entry (
+            spawnType TINYINT UNSIGNED NOT NULL,
+            spawnId INT UNSIGNED NOT NULL,
+            Idx TINYINT UNSIGNED NOT NULL,
+            entry INT UNSIGNED NOT NULL,
+            Probability FLOAT NOT NULL,
+            PRIMARY KEY (spawnType, spawnId, Idx),
+            UNIQUE KEY (spawnType, spawnId, entry)
+          );
           INSERT INTO creature_template VALUES (7, '守卫'), (8, 'Wolf');
           INSERT INTO creature VALUES
             (13, 7, 2, 1, 2, 3, 0),
@@ -82,6 +91,12 @@ jobs:
             (10, 7, 1, 4, 5, 6, 1),
             (12, 999, 1, 0, 0, 0, 0),
             (14, 8, 1, 7, 8, 9, 0.25);
+          INSERT INTO spawn_entry VALUES
+            (0, 10, 2, 7, 1),
+            (0, 10, 0, 8, 3),
+            (0, 10, 3, 999, 0),
+            (1, 11, 0, 8, 9),
+            (0, 13, 0, 8, 4);
           CREATE USER 'acore_reader'@'%' IDENTIFIED BY 'ci_reader_only';
           GRANT SELECT ON acore_world.* TO 'acore_reader'@'%';
           SQL
@@ -93,16 +108,30 @@ jobs:
         run: |
           cargo run --quiet -- 1 > "$RUNNER_TEMP/acore-spawns.jsonl"
           cargo run --quiet -- 65535 > "$RUNNER_TEMP/acore-empty.jsonl"
-          python3 - "$RUNNER_TEMP/acore-spawns.jsonl" "$RUNNER_TEMP/acore-empty.jsonl" <<'PY'
+          cargo run --quiet -- 1 --choices > "$RUNNER_TEMP/acore-choices.jsonl"
+          python3 - "$RUNNER_TEMP" <<'PY'
           import json
           import sys
           from pathlib import Path
 
-          rows = [json.loads(line) for line in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()]
+          fixtures = Path(sys.argv[1])
+
+          def read_jsonl(name):
+              return [json.loads(line) for line in (fixtures / name).read_text(encoding="utf-8").splitlines()]
+
+          rows = read_jsonl("acore-spawns.jsonl")
           assert rows == [
               dict(guid=10, entry=7, map=1, name="守卫", x=4, y=5, z=6, orientation=1),
               dict(guid=11, entry=7, map=1, name="守卫", x=-1.5, y=2, z=3, orientation=0.5),
               dict(guid=14, entry=8, map=1, name="Wolf", x=7, y=8, z=9, orientation=0.25),
           ], rows
-          assert Path(sys.argv[2]).read_text(encoding="utf-8") == ""
+          assert read_jsonl("acore-empty.jsonl") == []
+          choices = read_jsonl("acore-choices.jsonl")
+          assert choices == [
+              dict(rows[0], choices=[
+                  dict(entry=8, weight=3), dict(entry=7, weight=1), dict(entry=999, weight=0),
+              ]),
+              dict(rows[1], choices=[]),
+              dict(rows[2], choices=[]),
+          ], choices
           PY

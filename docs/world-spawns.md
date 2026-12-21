@@ -3,7 +3,7 @@
 ## English
 
 The first Rust component reads NPC spawn records for **one map** from an isolated, migrated
-AzerothCore MySQL world database. It only runs a parameterized SELECT; it does not start a game
+AzerothCore MySQL world database. It only runs parameterized SELECT queries; it does not start a game
 server or change any game data.
 
 Prerequisites: a current stable Rust toolchain and an account with read-only access to
@@ -27,8 +27,19 @@ cargo run --manifest-path rust/Cargo.toml -- 0
 
 Output: one JSON object per line, sorted by spawn GUID. Each record contains the spawn GUID,
 primary template entry and name, map ID, XYZ, and orientation. An empty result is valid.
-Rows without a matching primary template are omitted. These are database records, not a list
-of visible in-game NPCs; alternate templates, events, pools, and phases are outside the scope.
+Rows without a matching primary template are omitted. These records are not a list of visible in-game NPCs.
+
+To include configured template choices, run:
+
+```sh
+cargo run --manifest-path rust/Cargo.toml -- 0 --choices
+```
+
+This mode also needs read access to [`spawn_entry`](https://www.azerothcore.org/wiki/spawn_entry).
+The optional `choices` field lists `entry` and raw `weight` in `Idx` order (or `[]` if unconfigured).
+The full configured list is returned, including the primary template if present. The tool does not
+validate candidate templates, normalize weights, select a template, or apply spawn groups, events, pools, or phases.
+The library exposes `load_spawns` and `load_spawn_choices` for other Rust components.
 
 ## 简体中文
 
@@ -46,4 +57,9 @@ of visible in-game NPCs; alternate templates, events, pools, and phases are outs
 
 每行输出一条 JSON，按刷新 GUID 排序。字段包括刷新 GUID、主模板 ID 和名称、地图 ID、
 XYZ 坐标和朝向。无记录时允许输出为空；无匹配主模板的记录会被跳过。结果不是游戏内可见
-NPC 列表，不包含备选模板、事件、刷新池或位面规则。
+NPC 列表，不应用刷新组、事件、刷新池或位面规则。
+
+在地图 ID 后加 `--choices` 可以查看配置的候选模板，需额外授予 `spawn_entry` 的读取权限。
+此时输出增加 `choices`，按 `Idx` 排列，包含模板 `entry` 和原始 `weight`；没有配置时为 `[]`。
+如主模板本身也在候选表中，会原样保留。工具不验证候选模板、不归一化权重，也不做随机抽选。
+其他 Rust 组件可复用库里的 `load_spawns` 和 `load_spawn_choices`。
