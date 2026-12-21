@@ -1,6 +1,6 @@
 //! Read-only world data for the AzerothCore 3.3.5a schema.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sqlx::MySqlConnection;
 use std::collections::HashMap;
 
@@ -26,7 +26,7 @@ const CHOICES: &str = "
 
 type SpawnRow = (u32, u32, u16, String, f32, f32, f32, f32);
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct Spawn {
     pub guid: u32,
     pub entry: u32,

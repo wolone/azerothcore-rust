@@ -6,8 +6,17 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Added an offline map replay example using exported spawn data and JSON waypoints.
+- CI uses a sparse Rust checkout and verifies the replay against the same fixture used by the MySQL CLI test.
+- 新增离线地图回放示例，从导出的刷新数据和 JSON 路径逐帧生成视野差量。
+- CI 缩小检出范围，并用 MySQL 命令行测试的同一份数据验证回放。
+
+### Movement visibility deltas / 移动视野差量
+
 - Added a single-map visibility tracker that reports deterministic entered and left GUIDs between updates.
 - 新增单地图视野差量计算，移动时返回进入和离开范围的刷新 GUID；仍是距离模型，不包含网络与客户端同步。
+
+- [Visibility tracker CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50923777028).
 
 ### Radius filtering / 半径筛选
 

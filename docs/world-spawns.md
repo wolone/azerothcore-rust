@@ -80,3 +80,18 @@ NPC 列表，不应用刷新组、事件、刷新池或位面规则。
 
 `VisibilityTracker` 可供内存中的移动模拟使用：比较当前位置与上次更新，返回进入或离开
 当前地图范围的刷新 GUID，按 GUID 排序。它还不发送网络消息，也不实现真实游戏视野。
+
+## Offline map replay / 离线地图回放
+
+Export spawn records once, then use them to replay a route without a database connection.
+A route is a non-empty JSON array of `[x, y]` waypoints. The example emits one JSON line per
+zero-based frame with the position and the spawn GUIDs that entered or left the radius.
+
+先导出地图记录，再离线回放路径，无需保持数据库连接。路径是非空的 `[x, y]` 坐标数组。
+每个点输出一行 JSON，包含从 0 开始的帧序号、位置和进入或离开范围的刷新 GUID。
+
+```sh
+cargo run --manifest-path rust/Cargo.toml -- 0 > spawns.jsonl
+printf '%s\n' '[[-8949,524],[-8900,535],[-8850,545]]' > route.json
+cargo run --manifest-path rust/Cargo.toml --example map_replay -- 0 80 route.json < spawns.jsonl
+```
