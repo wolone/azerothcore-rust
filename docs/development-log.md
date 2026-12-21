@@ -6,6 +6,16 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Added the first [Rust world-data tool](world-spawns.md): query one map’s primary-template NPC spawn rows without writing to the database.
+- Checked the exact SQL on a synthetic fixture: map filter, GUID order, repeated templates, missing templates, and Unicode names.
+- Rust compilation and MySQL verification remain pending; no C++ code or SQL migrations changed.
+
+- 新增首个 [Rust 世界数据工具](world-spawns.md)，只读查询指定地图的 NPC 主模板刷新记录。
+- 使用合成数据验证查询的地图筛选、GUID 排序、重复模板、缺失模板和 Unicode 名称。
+- Rust 编译和 MySQL 联调待验证；未修改 C++ 代码或 SQL 迁移。
+
+### Branch and documentation setup / 分支和文档初始化
+
 - Created `develop` from `master` for the Rust rewrite. The upstream C++ baseline remains on `master`.
 - Rewrote the repository README in English and Simplified Chinese and added the development documentation index.
 - Adopted `<type>: <description>` with both the prefix and description in English.

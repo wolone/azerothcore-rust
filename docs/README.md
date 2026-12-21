@@ -6,6 +6,7 @@ Keep setup and verification instructions with the work they describe.
 本目录存放 Rust 重构的开发指南、设计说明和进度记录。涉及运行或验证的改动，
 请在对应文档中记录操作方法。
 
+- [World spawn data CLI / 世界刷新记录查询](world-spawns.md)
 - [Development log / 开发记录](development-log.md)
 
 ## Branches and commits / 分支与提交

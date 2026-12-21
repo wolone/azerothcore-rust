@@ -9,8 +9,8 @@ It aims to reimplement the World of Warcraft: Wrath of the Lich King (3.3.5a) se
 using the upstream C++ server as a reference for behavior and client compatibility.
 
 **Status: early development.** This branch still contains the upstream C++ implementation.
-There is no playable Rust server or Rust installation procedure yet. For the C++ server,
-see the [upstream installation guide](https://www.azerothcore.org/wiki/installation).
+The first Rust component is a [read-only NPC spawn data tool](../docs/world-spawns.md), not a playable server.
+For the C++ server, see the [upstream installation guide](https://www.azerothcore.org/wiki/installation).
 
 | Branch | Purpose |
 | --- | --- |
@@ -33,7 +33,7 @@ AzerothCore Rust 是 [AzerothCore](https://github.com/azerothcore/azerothcore-wo
 目标是用 Rust 重写《魔兽世界：巫妖王之怒》3.3.5a 服务端，
 以上游 C++ 服务端为基准，逐步验证游戏行为和客户端兼容性。
 
-**项目状态：早期开发。** 本分支仍保留上游 C++ 实现，暂未提供可玩的 Rust 服务端或 Rust 安装步骤。
+**项目状态：早期开发。** 本分支仍保留上游 C++ 实现。首个 Rust 组件是 [NPC 刷新记录查询工具](../docs/world-spawns.md)，并非可玩的服务端。
 如需运行 C++ 版本，请参阅[上游安装文档](https://www.azerothcore.org/wiki/installation)。
 
 | 分支 | 用途 |
