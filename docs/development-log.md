@@ -10,6 +10,9 @@ Record completed changes, verification results, and open questions here. Put the
 - The adapter requires runtime GUIDs and does not treat database spawn IDs as client-visible IDs.
 - 新增离线编码 NPC 离开视野的 3.3.5a 对象更新，要求调用方提供运行时对象 GUID。
 
+- [Out-of-range object CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50926141142), including offline server-frame encoding and decoding.
+- 下一阶段：读出 [`creature_template_model`](https://www.azerothcore.org/wiki/creature_template_model) 的模型 ID 和缩放，为 NPC 进入视野的对象创建消息准备数据。使用显式运行时对象 GUID，不把数据库刷新 ID 直接当作客户端对象 GUID。
+
 ### Bound movement view / 绑定角色视野
 
 - Bound each movement view to a server-selected mover and map. Rejected GUIDs and invalid positions leave the view unchanged.
