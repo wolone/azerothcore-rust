@@ -11,6 +11,9 @@ Record completed changes, verification results, and open questions here. Put the
 - 新增 NPC 主模板的模型数据查询，保留显示 ID、缩放、模型索引和原始权重。默认输出不变。
 - 扩展隔离 MySQL 测试，覆盖模型排序、多个刷新点共享模板、无模型及选项组合。
 
+- [Model reader CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50928979019), including model ordering, missing model configuration, and unchanged default CLI output.
+- 下一阶段：根据 [C++ 对象创建路径](https://github.com/wolone/azerothcore-rust/blob/79f6c35656c522201b538c6f7e8a286e8a412654/src/server/game/Entities/Object/Object.cpp) 构建 NPC 进视野的离线创建消息。模型选择、运行时对象 GUID 和初始属性由调用方提供；以协议编码和解析为首个验收，不视为原版客户端联调。
+
 ### Out-of-range objects / NPC 离开视野
 
 - Added an outbound Wrath out-of-range object block for NPCs that leave the simulated view.
