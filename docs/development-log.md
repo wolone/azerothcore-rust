@@ -6,9 +6,16 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Added a single-map visibility tracker that reports deterministic entered and left GUIDs between updates.
+- 新增单地图视野差量计算，移动时返回进入和离开范围的刷新 GUID；仍是距离模型，不包含网络与客户端同步。
+
+### Radius filtering / 半径筛选
+
 - Added a reusable XY radius filter and optional `--near X Y RADIUS` for spawn records on a single map.
 - Extended MySQL CLI verification to combine the radius filter and template choice output.
 - 新增可复用的单地图 XY 半径筛选，命令行可用 `--near X Y RADIUS`，并在 MySQL 测试中验证它与候选模板输出组合使用。
+
+- [Radius filtering CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50923402103), including the combined MySQL CLI test.
 
 ### NPC template choices / NPC 候选模板
 

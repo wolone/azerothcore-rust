@@ -5,7 +5,7 @@ use sqlx::MySqlConnection;
 use std::collections::HashMap;
 
 mod visibility;
-pub use visibility::ViewArea;
+pub use visibility::{ViewArea, VisibilityDelta, VisibilityTracker};
 
 const SPAWNS: &str = "
     SELECT c.guid, c.id, c.map, t.name, c.position_x, c.position_y, c.position_z, c.orientation

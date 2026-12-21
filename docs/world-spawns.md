@@ -48,6 +48,10 @@ includes the boundary, and ignores height. It can be combined with `--choices`:
 cargo run --manifest-path rust/Cargo.toml -- 0 --near -8949 524 80 --choices
 ```
 
+For in-memory movement simulation, a `VisibilityTracker` compares each update with the previous
+one. It reports entered and left spawn GUIDs for the viewer's map, sorted by GUID. This is XY
+proximity tracking only; no network messages or live game visibility are implemented.
+
 ## 简体中文
 
 首个 Rust 组件从隔离且已迁移的 AzerothCore MySQL 世界库读取**一张地图**的 NPC 刷新记录。
@@ -73,3 +77,6 @@ NPC 列表，不应用刷新组、事件、刷新池或位面规则。
 
 `--near X Y RADIUS` 可筛选指定地图上的圆形区域，半径使用地图坐标单位，包含边界，
 不考虑高度，可与 `--choices` 同时使用。它只判断距离，不判断遮挡或计算游戏内可见性。
+
+`VisibilityTracker` 可供内存中的移动模拟使用：比较当前位置与上次更新，返回进入或离开
+当前地图范围的刷新 GUID，按 GUID 排序。它还不发送网络消息，也不实现真实游戏视野。
