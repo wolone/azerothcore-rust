@@ -139,3 +139,11 @@ overrides, or check client data files. It can be combined with `--choices` and `
 ```sh
 cargo run --manifest-path rust/Cargo.toml -- 0 --models
 ```
+
+`npc_create_update` builds the matching Wrath create block for an existing NPC entering view.
+The caller provides its runtime GUID, selected model, and initial unit state, including movement rates.
+The offline test encodes and decodes creation and removal with the same GUID. It does not demonstrate
+a real client rendering the NPC.
+
+`npc_create_update` 编码 NPC 进入视野时的 3.3.5a 创建区块。调用方需提供运行时 GUID、已选模型、
+初始属性和移动速度。离线测试用同一个 GUID 验证创建和移除，不代表原版客户端已实际显示 NPC。

@@ -6,13 +6,19 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Added Wrath NPC create blocks using supplied runtime identity, selected model, position, and initial unit values.
+- Added an offline enter/leave test with the same runtime object GUID and input checks for invalid identity and state.
+- 新增 3.3.5a NPC 创建区块，使用调用方提供的运行时 GUID、模型、坐标和初始属性。
+- 增加离线进出视野编码测试，同一个运行时 GUID 对应创建和移除；尚未联调原版客户端。
+
+### NPC model data / NPC 模型数据
+
 - Added an optional NPC model query for primary templates: display ID, scale, index, and raw weight.
 - Extended the isolated MySQL test to cover model order, shared templates, empty model lists, and combined options.
 - 新增 NPC 主模板的模型数据查询，保留显示 ID、缩放、模型索引和原始权重。默认输出不变。
 - 扩展隔离 MySQL 测试，覆盖模型排序、多个刷新点共享模板、无模型及选项组合。
 
 - [Model reader CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50928979019), including model ordering, missing model configuration, and unchanged default CLI output.
-- 下一阶段：根据 [C++ 对象创建路径](https://github.com/wolone/azerothcore-rust/blob/79f6c35656c522201b538c6f7e8a286e8a412654/src/server/game/Entities/Object/Object.cpp) 构建 NPC 进视野的离线创建消息。模型选择、运行时对象 GUID 和初始属性由调用方提供；以协议编码和解析为首个验收，不视为原版客户端联调。
 
 ### Out-of-range objects / NPC 离开视野
 
