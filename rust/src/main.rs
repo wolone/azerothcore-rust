@@ -101,11 +101,10 @@ async fn run(args: Args) -> Result<(), Box<dyn Error>> {
     };
 
     let models = if args.models {
-        Some(
-            load_creature_models(&mut db, args.map)
-                .await
-                .map_err(|e| format!("model query failed (expected creature_template_model): {e}"))?,
-        )
+        let groups = load_creature_models(&mut db, args.map)
+            .await
+            .map_err(|e| format!("creature model query failed: {e}"))?;
+        Some(groups)
     } else {
         None
     };
