@@ -6,13 +6,19 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Added an optional Wrath 3.3.5a movement heartbeat adapter using the existing `wow_world_messages` crate.
+- Added a synthetic frame test that decodes a position and exercises the existing NPC visibility tracker.
+- 新增可选的 3.3.5a 移动心跳适配器，用合成消息验证解码位置后能驱动现有 NPC 视野差量。
+- 本阶段不接入网络、不处理账号认证，也不将客户端坐标直接视为服务端权威状态。
+
+### Offline map replay / 离线地图回放
+
 - Added an offline map replay example using exported spawn data and JSON waypoints.
 - CI uses a sparse Rust checkout and verifies the replay against the same fixture used by the MySQL CLI test.
 - 新增离线地图回放示例，从导出的刷新数据和 JSON 路径逐帧生成视野差量。
 - CI 缩小检出范围，并用 MySQL 命令行测试的同一份数据验证回放。
 
 - [Replay CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50924160403), including the full route test against exported MySQL fixture data.
-- 下一阶段：评估 [`wow_world_messages`](https://docs.rs/wow_world_messages/latest/wow_world_messages/) 的 3.3.5a（12340）消息类型，先验证移动消息载荷与现有视野模型能否在离线测试中对接。暂未进行客户端联调。
 
 ### Movement visibility deltas / 移动视野差量
 

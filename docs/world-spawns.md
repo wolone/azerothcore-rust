@@ -95,3 +95,17 @@ cargo run --manifest-path rust/Cargo.toml -- 0 > spawns.jsonl
 printf '%s\n' '[[-8949,524],[-8900,535],[-8850,545]]' > route.json
 cargo run --manifest-path rust/Cargo.toml --example map_replay -- 0 80 route.json < spawns.jsonl
 ```
+
+## Wrath movement fixture / 3.3.5a 移动消息验证
+
+The optional `wrath-wire` feature uses [wow_world_messages](https://docs.rs/wow_world_messages/latest/wow_world_messages/)
+for Wrath 3.3.5a (build 12340) message definitions. The offline test decodes a fixed synthetic
+`MSG_MOVE_HEARTBEAT` frame, converts its XY coordinates into a view area, and checks the
+resulting NPC GUID changes. The test does not open a socket or process a live client session.
+
+可选的 `wrath-wire` 功能用于离线验证 3.3.5a（12340）移动心跳。测试把合成消息里的坐标交给视野模块，
+检查 NPC 的进入和离开。没有启动监听端口，也没有连接原版客户端。
+
+```sh
+cargo test --manifest-path rust/Cargo.toml --features wrath-wire wrath::tests
+```

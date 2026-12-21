@@ -7,6 +7,9 @@ use std::collections::HashMap;
 mod visibility;
 pub use visibility::{ViewArea, VisibilityDelta, VisibilityTracker};
 
+#[cfg(feature = "wrath-wire")]
+pub mod wrath;
+
 const SPAWNS: &str = "
     SELECT c.guid, c.id, c.map, t.name, c.position_x, c.position_y, c.position_z, c.orientation
     FROM creature AS c
