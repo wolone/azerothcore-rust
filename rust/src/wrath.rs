@@ -3,6 +3,9 @@
 use crate::{Spawn, ViewArea, VisibilityDelta, VisibilityTracker};
 use wow_world_messages::{wrath::MSG_MOVE_HEARTBEAT, Guid};
 
+mod object_update;
+pub use object_update::{out_of_range_update, MissingRuntimeGuid};
+
 /// Converts a decoded 3.3.5a heartbeat position to an XY view area.
 ///
 /// Use only after the caller has validated the mover and movement in a live session.

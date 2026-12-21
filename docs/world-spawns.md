@@ -116,3 +116,10 @@ This is not session authentication, collision detection, or movement-speed valid
 
 `BoundMovementView` 将视野绑定到服务端选定的角色 GUID 和地图。GUID 不匹配或坐标无效时会拒绝，
 并保留原有视野状态。这不替代会话认证、碰撞检查或移动速度验证。
+
+`out_of_range_update` turns the left side of a visibility delta into a Wrath `SMSG_UPDATE_OBJECT`
+block. The caller supplies **runtime object GUIDs**; a missing or zero GUID rejects the update.
+The offline test encodes and decodes the server frame without opening a connection.
+
+`out_of_range_update` 把离开视野的 NPC 转成 3.3.5a 的 `SMSG_UPDATE_OBJECT` 区块。
+调用方必须提供运行时对象 GUID；不能用数据库刷新 ID 代替。当前仅离线验证编码和解码，不发送给客户端。

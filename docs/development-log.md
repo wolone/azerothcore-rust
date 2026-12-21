@@ -6,8 +6,16 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Added an outbound Wrath out-of-range object block for NPCs that leave the simulated view.
+- The adapter requires runtime GUIDs and does not treat database spawn IDs as client-visible IDs.
+- 新增离线编码 NPC 离开视野的 3.3.5a 对象更新，要求调用方提供运行时对象 GUID。
+
+### Bound movement view / 绑定角色视野
+
 - Bound each movement view to a server-selected mover and map. Rejected GUIDs and invalid positions leave the view unchanged.
 - 将移动视野绑定到服务端选定的角色和地图，拒绝其他角色的消息和无效坐标，不改变现有视野。
+
+- [Bound mover CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50925821047).
 
 ### Wrath heartbeat adapter / 3.3.5a 心跳适配
 
