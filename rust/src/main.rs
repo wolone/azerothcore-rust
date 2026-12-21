@@ -93,7 +93,10 @@ async fn run(args: Args) -> Result<(), Box<dyn Error>> {
 
     let mut out = io::BufWriter::new(io::stdout().lock());
     for spawn in &rows {
-        if args.near.is_some_and(|area| !area.contains(spawn.x, spawn.y)) {
+        if args
+            .near
+            .is_some_and(|area| !area.contains(spawn.x, spawn.y))
+        {
             continue;
         }
         let entries = choices
