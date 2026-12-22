@@ -1,7 +1,11 @@
 use super::{visibility_update, BoundMovementView, NpcCreateData, VisibilityUpdateError};
-use crate::{characters::CharacterPosition, Spawn, ViewArea};
+use crate::{
+    characters::{load_character_position, CharacterPosition},
+    Spawn, ViewArea,
+};
+use sqlx::MySqlConnection;
 use wow_world_messages::{
-    wrath::{Map, Vector3d, SMSG_LOGIN_VERIFY_WORLD, SMSG_UPDATE_OBJECT},
+    wrath::{Map, Vector3d, CMSG_PLAYER_LOGIN, SMSG_LOGIN_VERIFY_WORLD, SMSG_UPDATE_OBJECT},
     Guid,
 };
 
@@ -24,6 +28,43 @@ impl From<CharacterPosition> for WorldEntryLocation {
             orientation: position.orientation,
         }
     }
+}
+
+#[derive(Debug)]
+pub enum CharacterEntryError {
+    InvalidAccount,
+    InvalidPlayerGuid,
+    Database(sqlx::Error),
+}
+
+pub struct CharacterEntry {
+    pub mover: Guid,
+    pub location: WorldEntryLocation,
+}
+
+/// Resolves a requested character using the account identity of an existing authenticated session.
+/// No account identity is accepted from the client packet itself.
+pub async fn resolve_character_entry(
+    db: &mut MySqlConnection,
+    session_account_id: u32,
+    request: &CMSG_PLAYER_LOGIN,
+) -> Result<Option<CharacterEntry>, CharacterEntryError> {
+    if session_account_id == 0 {
+        return Err(CharacterEntryError::InvalidAccount);
+    }
+    let character_guid =
+        u32::try_from(request.guid.guid()).map_err(|_| CharacterEntryError::InvalidPlayerGuid)?;
+    if character_guid == 0 {
+        return Err(CharacterEntryError::InvalidPlayerGuid);
+    }
+
+    let position = load_character_position(db, session_account_id, character_guid)
+        .await
+        .map_err(CharacterEntryError::Database)?;
+    Ok(position.map(|position| CharacterEntry {
+        mover: request.guid,
+        location: position.into(),
+    }))
 }
 
 #[derive(Debug, PartialEq, Eq)]

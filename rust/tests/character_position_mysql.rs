@@ -31,8 +31,43 @@ async fn character_position_is_scoped_to_active_characters_of_the_account() {
 
     #[cfg(feature = "wrath-wire")]
     {
-        let entry: acore_world_spawns::wrath::WorldEntryLocation = found.unwrap().into();
-        assert_eq!(entry.map, 0);
-        assert_eq!(entry.z, 63.0);
+        use acore_world_spawns::wrath::{resolve_character_entry, CharacterEntryError};
+        use wow_world_messages::{
+            wrath::{opcodes::ClientOpcodeMessage, ClientMessage, CMSG_PLAYER_LOGIN},
+            Guid,
+        };
+
+        let request = CMSG_PLAYER_LOGIN {
+            guid: Guid::new(101),
+        };
+        let mut bytes = Vec::new();
+        request.write_unencrypted_client(&mut bytes).unwrap();
+        let incoming = ClientOpcodeMessage::read_unencrypted(bytes.as_slice()).unwrap();
+        let ClientOpcodeMessage::CMSG_PLAYER_LOGIN(request) = incoming else {
+            panic!("expected a Wrath character entry request");
+        };
+        let entry = resolve_character_entry(&mut db, 10, &request)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(entry.mover, request.guid);
+        assert_eq!(entry.location.map, 0);
+        assert_eq!(entry.location.z, 63.0);
+
+        let other_account = resolve_character_entry(&mut db, 11, &request).await.unwrap();
+        assert!(other_account.is_none());
+        let no_account = resolve_character_entry(&mut db, 0, &request).await;
+        assert!(matches!(
+            no_account,
+            Err(CharacterEntryError::InvalidAccount)
+        ));
+
+        for guid in [Guid::zero(), Guid::new((1_u64 << 32) | 101)] {
+            let invalid = resolve_character_entry(&mut db, 10, &CMSG_PLAYER_LOGIN { guid }).await;
+            assert!(matches!(
+                invalid,
+                Err(CharacterEntryError::InvalidPlayerGuid)
+            ));
+        }
     }
 }

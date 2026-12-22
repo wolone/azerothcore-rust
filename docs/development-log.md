@@ -6,9 +6,17 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Connected decoded Wrath character selection to account-scoped saved entry locations.
+- The MySQL fixture exercises a serialized selection request and rejects invalid GUIDs and cross-account selections.
+- 接通 3.3.5a 选角消息与账号所属角色的入图位置读取；隔离测试验证无效 GUID 和跨账号选择不会得到位置。
+
+### Character positions / 角色存档位置
+
 - Added a read-only character position lookup scoped to the authenticated account and requested character.
 - Added a separate disposable MySQL character schema fixture for owner matches, cross-account denial, deleted characters, and the entry conversion.
 - 新增角色库的只读入图位置查询，要求同时匹配已认证账号和角色 GUID；隔离 MySQL 验证非所属和软删除角色不会返回。
+
+- [Character position MySQL CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50932162160).
 
 ### Offline world message flow / 离线入图和移动消息流
 

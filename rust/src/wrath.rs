@@ -15,7 +15,8 @@ pub use object_update::{
     VisibilityUpdateError,
 };
 pub use world_entry::{
-    prepare_initial_world_view, InitialWorldView, WorldEntryError, WorldEntryLocation,
+    prepare_initial_world_view, resolve_character_entry, CharacterEntry, CharacterEntryError,
+    InitialWorldView, WorldEntryError, WorldEntryLocation,
 };
 
 /// Converts a decoded 3.3.5a heartbeat position to an XY view area.

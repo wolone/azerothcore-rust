@@ -186,3 +186,10 @@ must match, and soft-deleted rows are excluded. The returned position converts i
 `load_character_position` 从独立角色库只读查询保存的地图和坐标。账号 ID 必须来自已认证会话，
 并和角色 GUID 同时匹配；已软删除角色不返回。查询结果可转换成 `WorldEntryLocation`，
 但查询本身不做身份认证。
+
+`resolve_character_entry` maps a decoded 3.3.5a `CMSG_PLAYER_LOGIN` to the saved location for the
+authenticated session's account. It rejects an empty or non-player GUID; another account's
+character still produces no location. The isolated CI fixture exercises a serialized request.
+
+`resolve_character_entry` 将解码后的 3.3.5a 选角消息映射到当前已认证账号所属角色的存档位置。
+空 GUID、非玩家 GUID 会被拒绝，其他账号的角色不会返回位置。隔离 CI 验证了消息编码、解码和查询。
