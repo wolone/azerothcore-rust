@@ -10,6 +10,9 @@ Record completed changes, verification results, and open questions here. Put the
 - Kept the guild join optional so characters without a guild remain in the roster.
 - 补齐角色列表的公会 ID 和首次登录标记，首次登录的区域按上游规则置为 0；无公会角色仍会列出。
 
+- [Guild and first-login CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50934216628).
+- 继续项：对照上游 [`Player::BuildEnumData`](https://github.com/wolone/azerothcore-rust/blob/79f6c35656c522201b538c6f7e8a286e8a412654/src/server/game/Entities/Player/Player.cpp#L1168)，先补角色列表的隐藏头盔／披风、重命名和重塑标记，再接装备及宠物。不要把列表展示标记当作会话认证或封禁策略。
+
 ### Wrath character list preview / 3.3.5a 角色列表基础消息
 
 - Added an offline Wrath character list preview from basic roster data.
