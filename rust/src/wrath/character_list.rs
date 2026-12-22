@@ -4,6 +4,9 @@ use wow_world_messages::{
     Guid,
 };
 
+// AzerothCore Player.h: AT_LOGIN_FIRST.
+const AT_LOGIN_FIRST: u16 = 0x20;
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum InvalidCharacterList {
     TooManyCharacters,
@@ -11,7 +14,7 @@ pub enum InvalidCharacterList {
 }
 
 /// Builds a Wrath character-list preview from trusted account-scoped summaries.
-/// Equipment, guild, pet and login/recustomization flags are not populated yet.
+/// Equipment, pet, and remaining character/recustomization flags are not populated yet.
 pub fn character_list_preview(
     roster: &[CharacterSummary],
 ) -> Result<SMSG_CHAR_ENUM, InvalidCharacterList> {
@@ -39,6 +42,8 @@ pub fn character_list_preview(
                 return Err(invalid("gender"));
             }
             let p = row.position;
+            let first_login = row.at_login & AT_LOGIN_FIRST != 0;
+            let zone = if first_login { 0 } else { row.zone };
             if ![p.x, p.y, p.z].into_iter().all(f32::is_finite) {
                 return Err(invalid("position"));
             }
@@ -54,7 +59,9 @@ pub fn character_list_preview(
                 hair_color: row.hair_color,
                 facial_hair: row.facial_style,
                 level: row.level.into(),
-                area: Area::from_int(u32::from(row.zone)).map_err(|_| invalid("zone"))?,
+                area: Area::from_int(u32::from(zone)).map_err(|_| invalid("zone"))?,
+                guild_id: row.guild_id,
+                first_login,
                 map: Map::from_int(u32::from(p.map)).map_err(|_| invalid("map"))?,
                 position: Vector3d {
                     x: p.x,
@@ -88,6 +95,8 @@ mod tests {
             facial_style: 5,
             level: 14,
             zone: 12,
+            guild_id: 0,
+            at_login: 0,
             position: CharacterPosition {
                 map: 0,
                 x: -8949.0,
@@ -100,7 +109,10 @@ mod tests {
 
     #[test]
     fn preview_encodes_character_order_and_customization() {
-        let update = character_list_preview(&[summary(9, "Guard"), summary(2, "Scout")]).unwrap();
+        let mut first_login = summary(9, "Guard");
+        first_login.at_login = AT_LOGIN_FIRST | 1;
+        first_login.guild_id = 45;
+        let update = character_list_preview(&[first_login, summary(2, "Scout")]).unwrap();
         let mut bytes = Vec::new();
         update.write_unencrypted_server(&mut bytes).unwrap();
         let packet = ServerOpcodeMessage::read_unencrypted(bytes.as_slice()).unwrap();
@@ -111,6 +123,11 @@ mod tests {
         assert_eq!(decoded.characters[0].guid, Guid::new(9));
         assert_eq!(decoded.characters[1].name, "Scout");
         assert_eq!(decoded.characters[0].hair_style, 3);
+        assert!(decoded.characters[0].first_login);
+        assert_eq!(decoded.characters[0].area.as_int(), 0);
+        assert_eq!(decoded.characters[0].guild_id, 45);
+        assert!(!decoded.characters[1].first_login);
+        assert_eq!(decoded.characters[1].area.as_int(), 12);
     }
 
     #[test]

@@ -41,8 +41,9 @@ pub async fn load_character_position(
 const CHARACTER_ROSTER: &str = "
     SELECT c.guid, c.name, c.race, c.class, c.gender, c.skin, c.face, c.hairStyle,
            c.hairColor, c.facialStyle, c.level, c.zone, c.map,
-           c.position_x, c.position_y, c.position_z, c.orientation
+           c.position_x, c.position_y, c.position_z, c.orientation, gm.guildid, c.at_login
     FROM characters AS c
+    LEFT JOIN guild_member AS gm ON c.guid = gm.guid
     WHERE c.account = ? AND c.deleteDate IS NULL AND c.deleteInfos_Name IS NULL
     ORDER BY COALESCE(c.`order`, c.guid), c.guid
 ";
@@ -61,6 +62,8 @@ pub struct CharacterSummary {
     pub facial_style: u8,
     pub level: u8,
     pub zone: u16,
+    pub guild_id: u32,
+    pub at_login: u16,
     pub position: CharacterPosition,
 }
 
@@ -92,6 +95,8 @@ pub async fn load_character_roster(
                 facial_style: row.try_get("facialStyle")?,
                 level: row.try_get("level")?,
                 zone: row.try_get("zone")?,
+                guild_id: row.try_get::<Option<u32>, _>("guildid")?.unwrap_or(0),
+                at_login: row.try_get("at_login")?,
                 position: CharacterPosition {
                     map: row.try_get("map")?,
                     x: row.try_get("position_x")?,

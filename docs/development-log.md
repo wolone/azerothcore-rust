@@ -6,9 +6,17 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Added guild IDs and first-login behavior to the Wrath character list, including area zero on first login.
+- Kept the guild join optional so characters without a guild remain in the roster.
+- 补齐角色列表的公会 ID 和首次登录标记，首次登录的区域按上游规则置为 0；无公会角色仍会列出。
+
+### Wrath character list preview / 3.3.5a 角色列表基础消息
+
 - Added an offline Wrath character list preview from basic roster data.
 - Unit and isolated MySQL tests cover serialization, ordering, customization, and invalid rows.
 - 新增离线 3.3.5a 角色列表基础消息，并验证 DB 排序和外观字段能够进入消息；装备、公会和宠物尚未接入。
+
+- [Character list preview CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50933807582).
 
 ### Account character roster / 账号角色列表
 
