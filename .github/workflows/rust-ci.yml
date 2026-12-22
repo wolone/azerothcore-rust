@@ -118,13 +118,33 @@ jobs:
             position_y FLOAT NOT NULL,
             position_z FLOAT NOT NULL,
             orientation FLOAT NOT NULL,
-            deleteDate INT UNSIGNED DEFAULT NULL
+            deleteDate INT UNSIGNED DEFAULT NULL,
+            deleteInfos_Name VARCHAR(12) DEFAULT NULL,
+            `order` INT UNSIGNED DEFAULT NULL,
+            name VARCHAR(12) NOT NULL DEFAULT '',
+            race TINYINT UNSIGNED NOT NULL DEFAULT 1,
+            class TINYINT UNSIGNED NOT NULL DEFAULT 1,
+            gender TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            skin TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            face TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            hairStyle TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            hairColor TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            facialStyle TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            level TINYINT UNSIGNED NOT NULL DEFAULT 1,
+            zone SMALLINT UNSIGNED NOT NULL DEFAULT 0
           );
-          INSERT INTO acore_characters.characters VALUES
+          INSERT INTO acore_characters.characters
+            (guid, account, map, position_x, position_y, position_z, orientation, deleteDate) VALUES
             (101, 10, 0, -8949, 524, 63, 0.5, NULL),
             (102, 11, 1, 10, 20, 30, 0, NULL),
             (103, 10, 0, 0, 0, 0, 0, 123),
             (104, 10, 1, 4, 5, 6, 0.5, NULL);
+          INSERT INTO acore_characters.characters
+            (guid, account, map, position_x, position_y, position_z, orientation, deleteInfos_Name)
+            VALUES (105, 10, 0, 0, 0, 0, 0, 'Deleted');
+          UPDATE acore_characters.characters SET name = 'First', `order` = 2 WHERE guid = 101;
+          UPDATE acore_characters.characters SET name = 'Second', `order` = 0 WHERE guid = 104;
+          UPDATE acore_characters.characters SET name = 'Other' WHERE guid = 102;
           CREATE USER 'acore_reader'@'%' IDENTIFIED BY 'ci_reader_only';
           GRANT SELECT ON acore_characters.characters TO 'acore_reader'@'%';
           GRANT SELECT ON acore_world.* TO 'acore_reader'@'%';

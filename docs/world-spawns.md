@@ -202,3 +202,10 @@ an explicitly supplied runtime GUID and initial NPC stats.
 `load_character_world_snapshot` 先校验选中角色的归属，再从独立世界库加载该角色保存地图的 NPC
 刷新和模型。拒绝选角时不查世界库。隔离 MySQL 测试用查得的数据加上显式提供的运行时 GUID 和
 初始属性，构建首批 NPC 的创建区块。
+
+`load_character_roster` reads active character summaries for the authenticated session's
+account. It preserves saved character order, with GUID as a stable fallback, and returns the
+basic customization and location fields needed to prepare a character-list response later.
+
+`load_character_roster` 读取已认证账号的未删除角色列表，并保留存档排序，缺省时用 GUID 排序。
+这一步提供角色外观和位置数据，还没有编到 3.3.5a 角色列表消息里。

@@ -1,4 +1,6 @@
-use acore_world_spawns::characters::{load_character_position, CharacterPosition};
+use acore_world_spawns::characters::{
+    load_character_position, load_character_roster, CharacterPosition,
+};
 use sqlx::{mysql::MySqlConnectOptions, ConnectOptions};
 
 #[tokio::test(flavor = "current_thread")]
@@ -22,12 +24,20 @@ async fn character_position_is_scoped_to_active_characters_of_the_account() {
             orientation: 0.5,
         })
     );
-    for (account, guid) in [(11, 101), (10, 102), (10, 103), (10, 999)] {
+    for (account, guid) in [(11, 101), (10, 102), (10, 103), (10, 105), (10, 999)] {
         let result = load_character_position(&mut db, account, guid)
             .await
             .unwrap();
         assert!(result.is_none(), "unexpected location for {account}/{guid}");
     }
+
+    let roster = load_character_roster(&mut db, 10).await.unwrap();
+    let guids: Vec<_> = roster.iter().map(|character| character.guid).collect();
+    assert_eq!(guids, [104, 101]);
+    assert_eq!(roster[0].name, "Second");
+    assert_eq!(roster[0].position.map, 1);
+    assert_eq!(load_character_roster(&mut db, 11).await.unwrap().len(), 1);
+    assert!(load_character_roster(&mut db, 0).await.unwrap().is_empty());
 
     #[cfg(feature = "wrath-wire")]
     {

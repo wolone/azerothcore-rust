@@ -1,11 +1,11 @@
 //! Read-only entry data from the AzerothCore character database.
 
-use sqlx::MySqlConnection;
+use sqlx::{MySqlConnection, Row};
 
 const CHARACTER_POSITION: &str = "
     SELECT map, position_x, position_y, position_z, orientation
     FROM characters
-    WHERE account = ? AND guid = ? AND deleteDate IS NULL
+    WHERE account = ? AND guid = ? AND deleteDate IS NULL AND deleteInfos_Name IS NULL
 ";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -36,4 +36,70 @@ pub async fn load_character_position(
         z,
         orientation,
     }))
+}
+
+const CHARACTER_ROSTER: &str = "
+    SELECT c.guid, c.name, c.race, c.class, c.gender, c.skin, c.face, c.hairStyle,
+           c.hairColor, c.facialStyle, c.level, c.zone, c.map,
+           c.position_x, c.position_y, c.position_z, c.orientation
+    FROM characters AS c
+    WHERE c.account = ? AND c.deleteDate IS NULL AND c.deleteInfos_Name IS NULL
+    ORDER BY COALESCE(c.`order`, c.guid), c.guid
+";
+
+#[derive(Debug, PartialEq)]
+pub struct CharacterSummary {
+    pub guid: u32,
+    pub name: String,
+    pub race: u8,
+    pub class: u8,
+    pub gender: u8,
+    pub skin: u8,
+    pub face: u8,
+    pub hair_style: u8,
+    pub hair_color: u8,
+    pub facial_style: u8,
+    pub level: u8,
+    pub zone: u16,
+    pub position: CharacterPosition,
+}
+
+/// Reads the active character roster from an already-authenticated account.
+/// Preserves saved list order, using the character GUID as a stable fallback.
+pub async fn load_character_roster(
+    db: &mut MySqlConnection,
+    account_id: u32,
+) -> Result<Vec<CharacterSummary>, sqlx::Error> {
+    if account_id == 0 {
+        return Ok(Vec::new());
+    }
+    let rows = sqlx::query(CHARACTER_ROSTER)
+        .bind(account_id)
+        .fetch_all(db)
+        .await?;
+    rows.into_iter()
+        .map(|row| {
+            Ok(CharacterSummary {
+                guid: row.try_get("guid")?,
+                name: row.try_get("name")?,
+                race: row.try_get("race")?,
+                class: row.try_get("class")?,
+                gender: row.try_get("gender")?,
+                skin: row.try_get("skin")?,
+                face: row.try_get("face")?,
+                hair_style: row.try_get("hairStyle")?,
+                hair_color: row.try_get("hairColor")?,
+                facial_style: row.try_get("facialStyle")?,
+                level: row.try_get("level")?,
+                zone: row.try_get("zone")?,
+                position: CharacterPosition {
+                    map: row.try_get("map")?,
+                    x: row.try_get("position_x")?,
+                    y: row.try_get("position_y")?,
+                    z: row.try_get("position_z")?,
+                    orientation: row.try_get("orientation")?,
+                },
+            })
+        })
+        .collect()
 }

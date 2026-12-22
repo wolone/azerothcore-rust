@@ -6,9 +6,17 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Added a session-account-scoped character roster query with saved ordering and basic appearance/location data.
+- Applied both soft-deletion markers to the roster and single-character lookup.
+- 新增按账号隔离的角色列表读取，保留原有排序；两类软删除标记均会过滤。
+
+### Selected character world snapshot / 选角后的世界快照
+
 - Added a read-only bridge from selected characters to their saved map's NPC spawns and model definitions.
 - The dual-schema CI fixture builds an initial NPC update from actual query results without a real client or database writes.
 - 串联选角、角色存档和世界库数据，隔离双库测试使用查得的记录构建首批 NPC 消息；不连接原版客户端，也不写业务库。
+
+- [Dual-schema snapshot CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50933069744).
 
 ### Wrath character selection / 3.3.5a 选角
 
