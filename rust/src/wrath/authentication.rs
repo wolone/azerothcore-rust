@@ -114,8 +114,8 @@ impl WorldAuthChallenge {
         if request.client_build != 12340 || request.realm_id != self.realm.get() {
             return Err(AuthDatabaseError::Unavailable);
         }
-        let name = NormalizedString::new(&request.username)
-            .map_err(|_| AuthDatabaseError::Unavailable)?;
+        let name =
+            NormalizedString::new(&request.username).map_err(|_| AuthDatabaseError::Unavailable)?;
         let row = sqlx::query_as::<_, (u32, String, Vec<u8>)>(AUTHORIZED_ACCOUNT)
             .bind(self.realm.get())
             .bind(name.to_string())
@@ -127,7 +127,10 @@ impl WorldAuthChallenge {
             .ok_or(AuthDatabaseError::Unavailable)?;
         let account = NonZeroU32::new(row.0).ok_or(AuthDatabaseError::Unavailable)?;
         let username = NormalizedString::new(row.1).map_err(|_| AuthDatabaseError::Unavailable)?;
-        let key = row.2.try_into().map_err(|_| AuthDatabaseError::Unavailable)?;
+        let key = row
+            .2
+            .try_into()
+            .map_err(|_| AuthDatabaseError::Unavailable)?;
         self.verify(TrustedWorldAccount::new(account, username, key), request)
             .map_err(AuthDatabaseError::Rejected)
     }
