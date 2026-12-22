@@ -219,3 +219,10 @@ character-screen response for a live client.
 
 `character_list_preview` 将账号角色列表的基础字段编码成 3.3.5a 的 `SMSG_CHAR_ENUM`，
 保留排序、外观、坐标和公会 ID。首次登录时区域字段按上游规则写入 0，查询需要读取 `guild_member`。已按上游规则编码外观状态和重塑标记；装备、宠物及服务端策略相关标记尚未接入。
+
+`character_list_with_equipment` can add the base display ID and inventory type for each saved
+equipment slot. Cache parsing keeps slot order; the world database lookup uses batched bound IDs
+and leaves missing or malformed slots empty. Enchantment auras are not resolved yet.
+
+`character_list_with_equipment` 保留装备槽顺序，从世界库读取基础外观 ID 和库存类型。
+缺失或错误的槽位保留为空；目前不解析附魔光效。原有基础列表接口仍可使用。

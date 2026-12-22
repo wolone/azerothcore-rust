@@ -85,6 +85,12 @@ jobs:
             PRIMARY KEY (spawnType, spawnId, Idx),
             UNIQUE KEY (spawnType, spawnId, entry)
           );
+          CREATE TABLE item_template (
+            entry INT UNSIGNED PRIMARY KEY,
+            displayid INT UNSIGNED NOT NULL,
+            InventoryType TINYINT UNSIGNED NOT NULL
+          );
+          INSERT INTO item_template VALUES (500, 9000, 1), (501, 9001, 3);
           CREATE TABLE creature_template_model (
             CreatureID INT UNSIGNED NOT NULL,
             Idx SMALLINT UNSIGNED NOT NULL,
@@ -133,7 +139,8 @@ jobs:
             level TINYINT UNSIGNED NOT NULL DEFAULT 1,
             zone SMALLINT UNSIGNED NOT NULL DEFAULT 0,
             at_login SMALLINT UNSIGNED NOT NULL DEFAULT 0,
-            playerFlags INT UNSIGNED NOT NULL DEFAULT 0
+            playerFlags INT UNSIGNED NOT NULL DEFAULT 0,
+            equipmentCache LONGTEXT DEFAULT NULL
           );
           CREATE TABLE acore_characters.guild_member (
             guid INT UNSIGNED PRIMARY KEY,
@@ -150,7 +157,8 @@ jobs:
             (guid, account, map, position_x, position_y, position_z, orientation, deleteInfos_Name)
             VALUES (105, 10, 0, 0, 0, 0, 0, 'Deleted');
           UPDATE acore_characters.characters
-            SET name = 'First', `order` = 2, playerFlags = 3088, at_login = 2121 WHERE guid = 101;
+            SET name = 'First', `order` = 2, playerFlags = 3088, at_login = 2121,
+                equipmentCache = '500 444 bad 2 501 3 999 0' WHERE guid = 101;
           UPDATE acore_characters.characters
             SET name = 'Second', `order` = 0, at_login = 160, playerFlags = 16, zone = 12 WHERE guid = 104;
           UPDATE acore_characters.characters SET name = 'Other' WHERE guid = 102;

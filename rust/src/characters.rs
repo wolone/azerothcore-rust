@@ -38,10 +38,21 @@ pub async fn load_character_position(
     }))
 }
 
+pub const CHARACTER_EQUIPMENT_SLOTS: usize = 23;
+
+fn equipment_items(cache: Option<&str>) -> [u32; CHARACTER_EQUIPMENT_SLOTS] {
+    let mut items = [0; CHARACTER_EQUIPMENT_SLOTS];
+    let tokens = cache.unwrap_or_default().split_whitespace().step_by(2);
+    for (slot, token) in items.iter_mut().zip(tokens) {
+        *slot = token.parse().unwrap_or(0);
+    }
+    items
+}
+
 const CHARACTER_ROSTER: &str = "
     SELECT c.guid, c.name, c.race, c.class, c.gender, c.skin, c.face, c.hairStyle,
            c.hairColor, c.facialStyle, c.level, c.zone, c.map,
-           c.position_x, c.position_y, c.position_z, c.orientation, gm.guildid, c.at_login, c.playerFlags
+           c.position_x, c.position_y, c.position_z, c.orientation, gm.guildid, c.at_login, c.playerFlags, c.equipmentCache
     FROM characters AS c
     LEFT JOIN guild_member AS gm ON c.guid = gm.guid
     WHERE c.account = ? AND c.deleteDate IS NULL AND c.deleteInfos_Name IS NULL
@@ -65,6 +76,7 @@ pub struct CharacterSummary {
     pub guild_id: u32,
     pub at_login: u16,
     pub player_flags: u32,
+    pub equipment_items: [u32; CHARACTER_EQUIPMENT_SLOTS],
     pub position: CharacterPosition,
 }
 
@@ -83,6 +95,7 @@ pub async fn load_character_roster(
         .await?;
     rows.into_iter()
         .map(|row| {
+            let cache: Option<String> = row.try_get("equipmentCache")?;
             Ok(CharacterSummary {
                 guid: row.try_get("guid")?,
                 name: row.try_get("name")?,
@@ -99,6 +112,7 @@ pub async fn load_character_roster(
                 guild_id: row.try_get::<Option<u32>, _>("guildid")?.unwrap_or(0),
                 at_login: row.try_get("at_login")?,
                 player_flags: row.try_get("playerFlags")?,
+                equipment_items: equipment_items(cache.as_deref()),
                 position: CharacterPosition {
                     map: row.try_get("map")?,
                     x: row.try_get("position_x")?,

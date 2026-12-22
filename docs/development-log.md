@@ -6,9 +6,17 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Added basic equipment appearance for Wrath character lists using saved slots and world item templates.
+- Kept slot alignment on malformed or missing items. Enchantment aura lookups are not implemented.
+- 角色列表可用角色库装备槽和世界库物品模板生成基础外观；异常或缺失槽位不挪动，附魔光效尚未接入。
+
+### Character display flags / 角色列表状态标记
+
 - Mapped the Wrath character preview's hide-helm, hide-cloak, ghost, rename, and customization fields using AzerothCore's precedence rules.
 - Treats these fields only as display metadata; this does not change login or moderation rules.
 - 按上游规则补齐隐藏头盔／披风、幽灵、重命名和重塑标记，保留复活覆盖及重塑优先级。此处只影响列表展示。
+
+- [Character flag CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50935794380).
 
 ### Guild and first login / 公会和首次登录
 

@@ -5,6 +5,7 @@ use sqlx::MySqlConnection;
 use std::collections::HashMap;
 
 pub mod characters;
+pub mod items;
 mod visibility;
 pub use visibility::{ViewArea, VisibilityDelta, VisibilityTracker};
 

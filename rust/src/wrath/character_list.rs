@@ -1,6 +1,10 @@
-use crate::characters::CharacterSummary;
+use crate::{characters::CharacterSummary, items::ItemDisplay};
+use std::collections::HashMap;
 use wow_world_messages::{
-    wrath::{Area, Character, Class, Gender, Map, Race, Vector3d, SMSG_CHAR_ENUM},
+    wrath::{
+        Area, Character, CharacterGear, Class, Gender, InventoryType, Map, Race, Vector3d,
+        SMSG_CHAR_ENUM,
+    },
     Guid,
 };
 
@@ -45,9 +49,17 @@ pub enum InvalidCharacterList {
 }
 
 /// Builds a Wrath character-list preview from trusted account-scoped summaries.
-/// Equipment, pets, and server-policy flags are not populated yet.
+/// This variant does not look up equipment; use the version with resolved appearances to do so.
 pub fn character_list_preview(
     roster: &[CharacterSummary],
+) -> Result<SMSG_CHAR_ENUM, InvalidCharacterList> {
+    character_list_with_equipment(roster, &HashMap::new())
+}
+
+/// Uses resolved item appearances from the world database. Enchant visuals are not resolved here.
+pub fn character_list_with_equipment(
+    roster: &[CharacterSummary],
+    items: &HashMap<u32, ItemDisplay>,
 ) -> Result<SMSG_CHAR_ENUM, InvalidCharacterList> {
     if roster.len() > usize::from(u8::MAX) {
         return Err(InvalidCharacterList::TooManyCharacters);
@@ -79,6 +91,19 @@ pub fn character_list_preview(
             if ![p.x, p.y, p.z].into_iter().all(f32::is_finite) {
                 return Err(invalid("position"));
             }
+            let equipment = row.equipment_items.map(|entry| {
+                let Some(item) = items.get(&entry) else {
+                    return CharacterGear::default();
+                };
+                let Ok(inventory_type) = InventoryType::from_int(item.inventory_type) else {
+                    return CharacterGear::default();
+                };
+                CharacterGear {
+                    equipment_display_id: item.display_id,
+                    inventory_type,
+                    enchantment: 0,
+                }
+            });
             Ok(Character {
                 guid: Guid::new(u64::from(row.guid)),
                 name: row.name.clone(),
@@ -102,6 +127,7 @@ pub fn character_list_preview(
                     y: p.y,
                     z: p.z,
                 },
+                equipment,
                 ..Default::default()
             })
         })
@@ -132,6 +158,7 @@ mod tests {
             guild_id: 0,
             at_login: 0,
             player_flags: 0,
+            equipment_items: [0; crate::characters::CHARACTER_EQUIPMENT_SLOTS],
             position: CharacterPosition {
                 map: 0,
                 x: -8949.0,
