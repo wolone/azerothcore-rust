@@ -240,3 +240,11 @@ This depends on the existing server's maintained active marker and is not an acc
 
 `character_banned` 中仍有效的记录会让角色在列表显示为锁定，并使入图查询不返回该角色。
 历史失效记录不影响查询。这里只使用上游维护的有效状态，不替代账号登录验证。
+
+`route_world_request` accepts decoded requests only in the trusted session stage that supports
+them. Roster and character selection are restricted to the character screen, and movement is
+restricted to the in-world stage. Before authentication, none of these world requests are routed.
+The router does not authenticate, open sockets, or advance stages on its own.
+
+`route_world_request` 按服务端提供的会话阶段分派已解码消息：角色列表和选角只在角色界面处理，
+移动只在入图后处理，认证前拒绝这些世界请求。它不实现身份认证，也不打开网络端口。

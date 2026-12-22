@@ -6,9 +6,17 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Added offline request routing for the authenticated character screen and in-world movement stages.
+- Before authentication, roster, selection, and movement are rejected. Stage and authentication remain caller-owned.
+- 新增离线请求路由：认证前拒绝世界请求，选角阶段和入图后的移动分开处理。不会自行认证或启用监听。
+
+### Active character restrictions / 有效角色限制
+
 - Matched AzerothCore's active character restriction: mark the roster row as locked and reject entry lookup while the restriction is active.
 - The MySQL fixture verifies inactive history and multiple restriction rows do not duplicate roster entries.
 - 对齐上游角色限制：有效时在列表标锁且不返回入图位置；历史失效记录不拦截，多条记录不会重复列角色。
+
+- [Active character restrictions CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50937611603).
 
 ### Current pet preview / 当前宠物预览
 
