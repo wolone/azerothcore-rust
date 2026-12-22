@@ -154,3 +154,11 @@ an error rather than a partial packet.
 
 `visibility_update` 可把离开范围区块和随后的 NPC 创建区块合成一条 3.3.5a 更新消息。
 如果解析不到需要的运行时 GUID、模型或单位状态，会返回错误，不交付半条消息。
+
+For an accepted heartbeat, `BoundMovementView::build_heartbeat_update` commits the next view
+only if all object blocks can be built. If resolving an object fails, retrying the same movement
+after resolving it can still produce the original update. Network delivery and acknowledgement
+remain outside this helper.
+
+`BoundMovementView::build_heartbeat_update` 只在对象区块全部构建成功后推进视野状态。
+如果缺少对象数据，补齐后重试同一次移动仍能得到原本应发的更新。网络发送和确认不在此方法内。

@@ -39,6 +39,7 @@ pub struct VisibilityDelta {
 }
 
 /// Keeps the previous XY-distance result for one viewer on one map.
+#[derive(Clone)]
 pub struct VisibilityTracker {
     map: u16,
     visible: BTreeSet<u32>,

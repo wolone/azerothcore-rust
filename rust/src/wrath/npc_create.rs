@@ -306,4 +306,62 @@ mod tests {
         let unchanged = visibility_update(&empty, |_| unreachable!(), |_| unreachable!()).unwrap();
         assert!(unchanged.is_none());
     }
+
+    #[test]
+    fn missing_runtime_data_does_not_commit_the_movement_view() {
+        use crate::wrath::{BoundMovementView, MovementUpdateError};
+        use wow_world_messages::wrath::MSG_MOVE_HEARTBEAT;
+
+        let spawns = [Spawn::from((7, 3, 0, "Guard".into(), 4.0, 5.0, 6.0, 0.5))];
+        let model = CreatureModel {
+            index: 1,
+            display_id: 200,
+            scale: 1.25,
+            weight: 1.0,
+        };
+        let state = initial_state();
+        let guid = Guid::new(3007);
+        let mover = Guid::new(23);
+        let mut heartbeat = MSG_MOVE_HEARTBEAT {
+            guid: mover,
+            ..Default::default()
+        };
+        heartbeat.info.position.x = 4.0;
+        heartbeat.info.position.y = 5.0;
+        let mut view = BoundMovementView::new(mover, 0, 3.0).unwrap();
+
+        let failure = view
+            .build_heartbeat_update(&heartbeat, &spawns, |_| unreachable!(), |_| None)
+            .unwrap_err();
+        assert_eq!(
+            failure,
+            MovementUpdateError::UnresolvedVisibility(VisibilityUpdateError::MissingCreateData(7))
+        );
+
+        let retry = view
+            .build_heartbeat_update(
+                &heartbeat,
+                &spawns,
+                |_| unreachable!(),
+                |_| {
+                    Some(NpcCreateData {
+                        spawn: &spawns[0],
+                        guid,
+                        model: &model,
+                        state: &state,
+                    })
+                },
+            )
+            .unwrap()
+            .unwrap();
+        assert!(matches!(
+            retry.objects.as_slice(),
+            [Object::CreateObject { guid3, .. }] if *guid3 == guid
+        ));
+
+        let unchanged = view
+            .build_heartbeat_update(&heartbeat, &spawns, |_| unreachable!(), |_| unreachable!())
+            .unwrap();
+        assert!(unchanged.is_none());
+    }
 }

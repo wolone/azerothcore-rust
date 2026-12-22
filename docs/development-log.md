@@ -6,9 +6,17 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Bound heartbeat-to-update building commits the new view only after object resolution succeeds.
+- A test now retries the same heartbeat after missing runtime data is supplied, without losing the create event.
+- 对象数据全部就绪后才更新视野；缺少数据后重试同一条移动，仍能生成 NPC 创建消息。
+
+### Combined visibility update / 合并视野更新
+
 - Combined NPC removal and creation blocks in a single Wrath visibility update with removal first.
 - Missing runtime data fails the whole packet build; an empty delta does not produce a packet.
 - 将 NPC 离开和进入视野合成一条更新消息，先移除后创建；数据不齐就报错，空差量不发包。
+
+- [Combined visibility CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50930684461).
 
 ### NPC creation / NPC 进入视野
 

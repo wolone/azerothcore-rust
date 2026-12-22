@@ -1,7 +1,10 @@
 //! Adapter for already-decoded Wrath movement messages.
 
 use crate::{Spawn, ViewArea, VisibilityDelta, VisibilityTracker};
-use wow_world_messages::{wrath::MSG_MOVE_HEARTBEAT, Guid};
+use wow_world_messages::{
+    wrath::{MSG_MOVE_HEARTBEAT, SMSG_UPDATE_OBJECT},
+    Guid,
+};
 
 mod npc_create;
 mod object_update;
@@ -28,6 +31,12 @@ pub fn heartbeat_view_area(message: &MSG_MOVE_HEARTBEAT, radius: f32) -> Option<
 pub enum HeartbeatRejected {
     WrongMover,
     InvalidPosition,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum MovementUpdateError {
+    RejectedHeartbeat(HeartbeatRejected),
+    UnresolvedVisibility(VisibilityUpdateError),
 }
 
 /// An offline or post-validation view bound to one server-selected mover and map.
@@ -57,12 +66,35 @@ impl BoundMovementView {
         message: &MSG_MOVE_HEARTBEAT,
         spawns: &[Spawn],
     ) -> Result<VisibilityDelta, HeartbeatRejected> {
+        let area = self.accepted_area(message)?;
+        Ok(self.tracker.update(area, spawns))
+    }
+
+    /// Commits the view only after all required runtime objects have been resolved.
+    /// The caller still owns network delivery and session validation.
+    pub fn build_heartbeat_update<'a>(
+        &mut self,
+        message: &MSG_MOVE_HEARTBEAT,
+        spawns: &[Spawn],
+        resolve_left: impl FnMut(u32) -> Option<Guid>,
+        resolve_entered: impl FnMut(u32) -> Option<NpcCreateData<'a>>,
+    ) -> Result<Option<SMSG_UPDATE_OBJECT>, MovementUpdateError> {
+        let area = self
+            .accepted_area(message)
+            .map_err(MovementUpdateError::RejectedHeartbeat)?;
+        let mut pending = self.tracker.clone();
+        let delta = pending.update(area, spawns);
+        let packet = visibility_update(&delta, resolve_left, resolve_entered)
+            .map_err(MovementUpdateError::UnresolvedVisibility)?;
+        self.tracker = pending;
+        Ok(packet)
+    }
+
+    fn accepted_area(&self, message: &MSG_MOVE_HEARTBEAT) -> Result<ViewArea, HeartbeatRejected> {
         if message.guid != self.mover {
             return Err(HeartbeatRejected::WrongMover);
         }
-        let area =
-            heartbeat_view_area(message, self.radius).ok_or(HeartbeatRejected::InvalidPosition)?;
-        Ok(self.tracker.update(area, spawns))
+        heartbeat_view_area(message, self.radius).ok_or(HeartbeatRejected::InvalidPosition)
     }
 }
 
