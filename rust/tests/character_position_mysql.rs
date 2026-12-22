@@ -54,7 +54,9 @@ async fn character_position_is_scoped_to_active_characters_of_the_account() {
         assert_eq!(entry.location.map, 0);
         assert_eq!(entry.location.z, 63.0);
 
-        let other_account = resolve_character_entry(&mut db, 11, &request).await.unwrap();
+        let other_account = resolve_character_entry(&mut db, 11, &request)
+            .await
+            .unwrap();
         assert!(other_account.is_none());
         let no_account = resolve_character_entry(&mut db, 0, &request).await;
         assert!(matches!(
