@@ -6,9 +6,17 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Added an offline Wrath character list preview from basic roster data.
+- Unit and isolated MySQL tests cover serialization, ordering, customization, and invalid rows.
+- 新增离线 3.3.5a 角色列表基础消息，并验证 DB 排序和外观字段能够进入消息；装备、公会和宠物尚未接入。
+
+### Account character roster / 账号角色列表
+
 - Added a session-account-scoped character roster query with saved ordering and basic appearance/location data.
 - Applied both soft-deletion markers to the roster and single-character lookup.
 - 新增按账号隔离的角色列表读取，保留原有排序；两类软删除标记均会过滤。
+
+- [Character roster CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50933434924).
 
 ### Selected character world snapshot / 选角后的世界快照
 

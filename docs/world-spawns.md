@@ -209,3 +209,11 @@ basic customization and location fields needed to prepare a character-list respo
 
 `load_character_roster` 读取已认证账号的未删除角色列表，并保留存档排序，缺省时用 GUID 排序。
 这一步提供角色外观和位置数据，还没有编到 3.3.5a 角色列表消息里。
+
+`character_list_preview` encodes basic account-scoped roster data as a Wrath `SMSG_CHAR_ENUM`.
+It preserves the stored order and includes basic customization and position fields. Equipment,
+guild, pet, and login/recustomization flags are still placeholders, so this is not a complete
+character-screen response for a live client.
+
+`character_list_preview` 将账号角色列表的基础字段编码成 3.3.5a 的 `SMSG_CHAR_ENUM`，
+保留排序、外观和坐标。装备、公会、宠物和登录／重塑标记尚未接入，不是可直接替代原版的完整角色列表。

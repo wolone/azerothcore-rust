@@ -6,9 +6,11 @@ use wow_world_messages::{
     Guid,
 };
 
+mod character_list;
 mod npc_create;
 mod object_update;
 mod world_entry;
+pub use character_list::{character_list_preview, InvalidCharacterList};
 pub use npc_create::{npc_create_update, InvalidNpcCreate, NpcInitialState, NpcMovementSpeeds};
 pub use object_update::{
     out_of_range_update, visibility_update, MissingRuntimeGuid, NpcCreateData,

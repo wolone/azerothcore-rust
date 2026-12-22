@@ -41,11 +41,26 @@ async fn character_position_is_scoped_to_active_characters_of_the_account() {
 
     #[cfg(feature = "wrath-wire")]
     {
-        use acore_world_spawns::wrath::{resolve_character_entry, CharacterEntryError};
+        use acore_world_spawns::wrath::{
+            character_list_preview, resolve_character_entry, CharacterEntryError,
+        };
         use wow_world_messages::{
-            wrath::{opcodes::ClientOpcodeMessage, ClientMessage, CMSG_PLAYER_LOGIN},
+            wrath::{
+                opcodes::{ClientOpcodeMessage, ServerOpcodeMessage},
+                ClientMessage, ServerMessage, CMSG_PLAYER_LOGIN,
+            },
             Guid,
         };
+
+        let preview = character_list_preview(&roster).unwrap();
+        let mut roster_frame = Vec::new();
+        preview.write_unencrypted_server(&mut roster_frame).unwrap();
+        let packet = ServerOpcodeMessage::read_unencrypted(roster_frame.as_slice()).unwrap();
+        let ServerOpcodeMessage::SMSG_CHAR_ENUM(packet) = packet else {
+            panic!("expected a Wrath roster");
+        };
+        assert_eq!(packet.characters[0].name, "Second");
+        assert_eq!(packet.characters[1].name, "First");
 
         let request = CMSG_PLAYER_LOGIN {
             guid: Guid::new(101),
