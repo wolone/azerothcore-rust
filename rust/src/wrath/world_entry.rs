@@ -50,9 +50,10 @@ pub fn prepare_initial_world_view<'a>(
     if mover.is_zero() {
         return Err(WorldEntryError::InvalidMover);
     }
-    let area = ViewArea::new(location.x, location.y, radius).ok_or(WorldEntryError::InvalidRadius)?;
-    let mut movement =
-        BoundMovementView::new(mover, location.map, radius).ok_or(WorldEntryError::InvalidRadius)?;
+    let area =
+        ViewArea::new(location.x, location.y, radius).ok_or(WorldEntryError::InvalidRadius)?;
+    let mut movement = BoundMovementView::new(mover, location.map, radius)
+        .ok_or(WorldEntryError::InvalidRadius)?;
     let delta = movement.tracker.update(area, spawns);
     let nearby = visibility_update(&delta, |_| None, resolve_entered)
         .map_err(WorldEntryError::UnresolvedVisibility)?;
@@ -114,10 +115,16 @@ mod tests {
         let mut location = entry();
         location.map = u16::MAX;
         let bad_map = prepare_initial_world_view(location, Guid::new(42), 5.0, &[], |_| None);
-        assert!(matches!(bad_map, Err(WorldEntryError::UnknownMap(u16::MAX))));
+        assert!(matches!(
+            bad_map,
+            Err(WorldEntryError::UnknownMap(u16::MAX))
+        ));
         location = entry();
         location.z = f32::NAN;
         let bad_location = prepare_initial_world_view(location, Guid::new(42), 5.0, &[], |_| None);
-        assert!(matches!(bad_location, Err(WorldEntryError::InvalidLocation)));
+        assert!(matches!(
+            bad_location,
+            Err(WorldEntryError::InvalidLocation)
+        ));
     }
 }
