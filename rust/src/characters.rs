@@ -112,7 +112,9 @@ pub async fn load_character_roster(
             let pet = if let Some(entry) = pet_entry.filter(|entry| *entry != 0) {
                 Some(CharacterPet {
                     entry,
-                    display_id: row.try_get::<Option<u32>, _>("pet_display_id")?.unwrap_or(0),
+                    display_id: row
+                        .try_get::<Option<u32>, _>("pet_display_id")?
+                        .unwrap_or(0),
                     level: row.try_get("pet_level")?,
                 })
             } else {

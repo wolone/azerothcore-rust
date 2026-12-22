@@ -8,7 +8,11 @@ pub async fn load_pet_families(
     db: &mut MySqlConnection,
     entries: &[u32],
 ) -> Result<HashMap<u32, u8>, sqlx::Error> {
-    let mut entries: Vec<_> = entries.iter().copied().filter(|entry| *entry != 0).collect();
+    let mut entries: Vec<_> = entries
+        .iter()
+        .copied()
+        .filter(|entry| *entry != 0)
+        .collect();
     entries.sort_unstable();
     entries.dedup();
 
