@@ -114,8 +114,8 @@ async fn character_world_snapshot_loads_only_the_saved_map_after_ownership_check
     use acore_world_spawns::{
         items::load_item_displays,
         wrath::{
-            character_list_with_equipment, load_character_world_snapshot, prepare_initial_world_view,
-            NpcCreateData, NpcInitialState, NpcMovementSpeeds,
+            character_list_with_equipment, load_character_world_snapshot,
+            prepare_initial_world_view, NpcCreateData, NpcInitialState, NpcMovementSpeeds,
         },
     };
     use wow_world_messages::{
@@ -192,10 +192,7 @@ async fn character_world_snapshot_loads_only_the_saved_map_after_ownership_check
     ));
 
     let roster = load_character_roster(&mut characters, 10).await.unwrap();
-    let ids: Vec<_> = roster
-        .iter()
-        .flat_map(|row| row.equipment_items)
-        .collect();
+    let ids: Vec<_> = roster.iter().flat_map(|row| row.equipment_items).collect();
     let displays = load_item_displays(&mut world, &ids).await.unwrap();
     let preview = character_list_with_equipment(&roster, &displays).unwrap();
     let mut bytes = Vec::new();
