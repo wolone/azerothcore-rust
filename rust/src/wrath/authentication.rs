@@ -165,7 +165,9 @@ mod tests {
                 WorldAuthRejected::WrongBuild => request.client_build = 1,
                 WorldAuthRejected::InvalidProof => request.client_proof = [0; 20],
             }
-            assert!(matches!(challenge.verify(trusted(), &request), Err(error) if error == expected));
+            assert!(
+                matches!(challenge.verify(trusted(), &request), Err(error) if error == expected)
+            );
         }
     }
 }
