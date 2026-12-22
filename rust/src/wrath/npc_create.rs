@@ -303,8 +303,7 @@ mod tests {
             entered: vec![],
             left: vec![],
         };
-        assert!(visibility_update(&empty, |_| unreachable!(), |_| unreachable!())
-            .unwrap()
-            .is_none());
+        let unchanged = visibility_update(&empty, |_| unreachable!(), |_| unreachable!()).unwrap();
+        assert!(unchanged.is_none());
     }
 }

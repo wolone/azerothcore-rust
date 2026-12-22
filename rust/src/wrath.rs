@@ -7,7 +7,8 @@ mod npc_create;
 mod object_update;
 pub use npc_create::{npc_create_update, InvalidNpcCreate, NpcInitialState, NpcMovementSpeeds};
 pub use object_update::{
-    out_of_range_update, visibility_update, MissingRuntimeGuid, NpcCreateData, VisibilityUpdateError,
+    out_of_range_update, visibility_update, MissingRuntimeGuid, NpcCreateData,
+    VisibilityUpdateError,
 };
 
 /// Converts a decoded 3.3.5a heartbeat position to an XY view area.
