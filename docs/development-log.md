@@ -6,9 +6,17 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Added a public-API integration test for the offline Wrath map and movement byte stream with NPC additions and removals.
+- Checked message order, duplicate suppression, and cross-map isolation.
+- 新增 3.3.5a 离线消息流集成测试，串联入图、移动解码和 NPC 进出视野，检查顺序、重复抑制以及地图隔离。
+
+### Initial map view / 入图初始视野
+
 - Added offline Wrath initial map-location and NPC-view preparation for a server-authorized character.
 - Seeded movement tracking from the initial view so an unchanged first heartbeat does not duplicate NPC creates.
 - 新增离线入图位置和首批 NPC 的消息构建；复用初始视野，避免第一条原地心跳重复创建。
+
+- [Initial world view CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50931538374).
 
 ### Retryable movement updates / 可重试移动更新
 

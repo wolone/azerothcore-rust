@@ -169,3 +169,11 @@ does not create the same NPCs again. These are offline packet values, not a comp
 
 `prepare_initial_world_view` 同时准备 3.3.5a 入图位置和首批 NPC 区块，并把初始视野交给后续移动。
 角色在原地发送第一条心跳时不会重复创建 NPC。这仍是离线消息构建，不是完整登录流程。
+
+The `wrath_world_flow` integration test exercises the public helpers as a single byte stream:
+initial map location, initial NPCs, a decoded movement heartbeat, and the resulting removal/create
+blocks. It also checks that replaying the same position produces no new update and that a spawn
+on a different map is excluded.
+
+`wrath_world_flow` 集成测试把入图位置、初始 NPC、移动消息解码和视野增减串成一条离线消息流，
+同时验证重复位置不产生新消息、其他地图的 NPC 不会混入。
