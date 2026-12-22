@@ -10,6 +10,9 @@ Record completed changes, verification results, and open questions here. Put the
 - Initial view must match the selected mover and map; mismatches leave loading state unchanged.
 - 用同一离线会话状态串联角色列表、选角、入图和移动；不匹配角色或地图时保留加载状态。
 
+- [World session CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50938273551), including mismatched initial views, preserved loading state, and movement from the selected character's initial view.
+- 下一阶段：把现有离线会话接到受控的服务器 I/O 测试，从已验证的身份交接、消息边界和会话清理做起。复用既有认证实现，不跳过认证；原版客户端验收仍单独进行。
+
 ### Trusted request stages / 可信请求阶段
 
 - Added offline request routing for the authenticated character screen and in-world movement stages.
