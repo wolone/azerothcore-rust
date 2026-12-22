@@ -287,15 +287,17 @@ async fn character_world_snapshot_loads_only_the_saved_map_after_ownership_check
 #[ignore = "requires the isolated MySQL characters and world fixtures"]
 async fn authenticated_connection_serves_roster_entry_and_movement_in_order() {
     use acore_world_spawns::wrath::{
-        serve_world_session, NpcInitialState, NpcMovementSpeeds, RuntimeNpc, WorldSession,
+        serve_world_session, NpcInitialState, NpcMovementSpeeds, RuntimeNpc, TrustedWorldAccount,
+        WorldAuthChallenge,
     };
     use acore_world_spawns::CreatureModel;
     use std::num::NonZeroU32;
     use tokio::sync::mpsc;
+    use wow_srp::{normalized_string::NormalizedString, wrath_header::ProofSeed};
     use wow_world_messages::{
         wrath::{
             opcodes::{ClientOpcodeMessage, ServerOpcodeMessage},
-            Object, CMSG_PLAYER_LOGIN, MSG_MOVE_HEARTBEAT,
+            Object, CMSG_AUTH_SESSION, CMSG_PLAYER_LOGIN, MSG_MOVE_HEARTBEAT,
         },
         Guid,
     };
@@ -316,7 +318,23 @@ async fn authenticated_connection_serves_roster_entry_and_movement_in_order() {
         .unwrap();
     let (requests, input) = mpsc::channel(1);
     let (output, mut responses) = mpsc::channel(1);
-    let session = WorldSession::for_authenticated_account(NonZeroU32::new(10).unwrap());
+    let challenge = WorldAuthChallenge::new(NonZeroU32::new(1).unwrap());
+    let username = NormalizedString::new("FIXTURE").unwrap();
+    let fixture_key = [42; 40];
+    let client_seed = ProofSeed::new();
+    let seed = client_seed.seed();
+    let (client_proof, _) =
+        client_seed.into_client_header_crypto(&username, fixture_key, challenge.seed());
+    let request = CMSG_AUTH_SESSION {
+        username: "FIXTURE".into(),
+        client_build: 12340,
+        realm_id: 1,
+        client_seed: seed,
+        client_proof,
+        ..Default::default()
+    };
+    let account = TrustedWorldAccount::new(NonZeroU32::new(10).unwrap(), username, fixture_key);
+    let (session, _) = challenge.verify(account, &request).unwrap().into_parts();
     let runtime_guid = |id: u32| Guid::new(40_000 + u64::from(id));
     let server = serve_world_session(
         session,

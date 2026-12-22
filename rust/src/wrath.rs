@@ -6,6 +6,7 @@ use wow_world_messages::{
     Guid,
 };
 
+mod authentication;
 mod character_list;
 mod connection;
 mod npc_create;
@@ -13,6 +14,9 @@ mod object_update;
 mod request_router;
 mod session;
 mod world_entry;
+pub use authentication::{
+    TrustedWorldAccount, VerifiedWorldSession, WorldAuthChallenge, WorldAuthRejected,
+};
 pub use character_list::{
     character_list_preview, character_list_with_appearance, character_list_with_equipment,
     load_character_list_preview, CharacterListLoadError, InvalidCharacterList,

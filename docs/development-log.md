@@ -6,10 +6,17 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+### Verified login-service handoff / 已验证的登录服务交接
+
+- Added the established [wow_srp](https://docs.rs/wow_srp/0.7.0/wow_srp/wrath_header/) library for Wrath compatibility at the authentication boundary. The trusted login service supplies the already-authorized account; the proof must verify before the Rust world session is created.
+- The synthetic fixture now enters through the library-backed proof check. Account, build, realm, and invalid proof rejections are tested. There is no public listener or custom cryptography; a future transport must preserve account policy, challenge expiration, input limits, and generic client-facing failures.
+- 复用现有库验证 Wrath 登录证明，通过后才能进入 Rust 世界会话。隔离账户测试验证正确交接与拒绝错误账号、客户端版本、服务器及证明。尚未接入真实登录服务、网络监听或原版客户端。
+
 ### NPC minimum-level stats / NPC 最低等级属性
 
 - Loaded the primary map templates and their class-level base health, faction and speed multipliers. The fixture uses expansion-specific health and explicit rank rates; the preview does not select a random live level or infer missing data.
 - 读取当前地图主模板的职业等级基础生命值、阵营及速度倍率；隔离测试按资料片选择生命值并显式传入精英倍率。不把最低等级预览当作完整生物重生逻辑。
+- [NPC database stats CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50946352189): expansion-specific health, missing class-level rows, map isolation, and database-backed health in the initial NPC object.
 
 ### Bounded post-authentication request processing / 认证后的有界请求处理
 
