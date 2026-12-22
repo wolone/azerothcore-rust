@@ -6,9 +6,17 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Added a read-only bridge from selected characters to their saved map's NPC spawns and model definitions.
+- The dual-schema CI fixture builds an initial NPC update from actual query results without a real client or database writes.
+- 串联选角、角色存档和世界库数据，隔离双库测试使用查得的记录构建首批 NPC 消息；不连接原版客户端，也不写业务库。
+
+### Wrath character selection / 3.3.5a 选角
+
 - Connected decoded Wrath character selection to account-scoped saved entry locations.
 - The MySQL fixture exercises a serialized selection request and rejects invalid GUIDs and cross-account selections.
 - 接通 3.3.5a 选角消息与账号所属角色的入图位置读取；隔离测试验证无效 GUID 和跨账号选择不会得到位置。
+
+- [Character selection CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50932668054).
 
 ### Character positions / 角色存档位置
 

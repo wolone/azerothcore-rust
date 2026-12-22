@@ -1,9 +1,10 @@
 use super::{visibility_update, BoundMovementView, NpcCreateData, VisibilityUpdateError};
 use crate::{
     characters::{load_character_position, CharacterPosition},
-    Spawn, ViewArea,
+    load_creature_models, load_spawns, CreatureModel, Spawn, ViewArea,
 };
 use sqlx::MySqlConnection;
+use std::collections::HashMap;
 use wow_world_messages::{
     wrath::{Map, Vector3d, CMSG_PLAYER_LOGIN, SMSG_LOGIN_VERIFY_WORLD, SMSG_UPDATE_OBJECT},
     Guid,
@@ -64,6 +65,46 @@ pub async fn resolve_character_entry(
     Ok(position.map(|position| CharacterEntry {
         mover: request.guid,
         location: position.into(),
+    }))
+}
+
+pub struct CharacterWorldSnapshot {
+    pub character: CharacterEntry,
+    pub spawns: Vec<Spawn>,
+    pub models: HashMap<u32, Vec<CreatureModel>>,
+}
+
+#[derive(Debug)]
+pub enum CharacterWorldError {
+    Character(CharacterEntryError),
+    WorldData(sqlx::Error),
+}
+
+/// Looks up the authenticated session's selected character before reading its map data.
+/// Both inputs are read-only database connections; no update is sent to a client.
+pub async fn load_character_world_snapshot(
+    characters_db: &mut MySqlConnection,
+    world_db: &mut MySqlConnection,
+    session_account_id: u32,
+    request: &CMSG_PLAYER_LOGIN,
+) -> Result<Option<CharacterWorldSnapshot>, CharacterWorldError> {
+    let character = resolve_character_entry(characters_db, session_account_id, request)
+        .await
+        .map_err(CharacterWorldError::Character)?;
+    let Some(character) = character else {
+        return Ok(None);
+    };
+    let map = character.location.map;
+    let spawns = load_spawns(world_db, map)
+        .await
+        .map_err(CharacterWorldError::WorldData)?;
+    let models = load_creature_models(world_db, map)
+        .await
+        .map_err(CharacterWorldError::WorldData)?;
+    Ok(Some(CharacterWorldSnapshot {
+        character,
+        spawns,
+        models,
     }))
 }
 

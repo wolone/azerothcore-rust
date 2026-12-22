@@ -73,3 +73,90 @@ async fn character_position_is_scoped_to_active_characters_of_the_account() {
         }
     }
 }
+
+#[cfg(feature = "wrath-wire")]
+#[tokio::test(flavor = "current_thread")]
+#[ignore = "requires the isolated MySQL characters and world fixtures"]
+async fn character_world_snapshot_loads_only_the_saved_map_after_ownership_check() {
+    use acore_world_spawns::wrath::{
+        load_character_world_snapshot, prepare_initial_world_view, NpcCreateData, NpcInitialState,
+        NpcMovementSpeeds,
+    };
+    use wow_world_messages::{
+        wrath::{Object, CMSG_PLAYER_LOGIN},
+        Guid,
+    };
+
+    let characters_url = std::env::var("ACORE_TEST_CHARACTERS_URL").unwrap();
+    let world_url = std::env::var("ACORE_TEST_WORLD_URL").unwrap();
+    let mut characters = characters_url
+        .parse::<MySqlConnectOptions>()
+        .unwrap()
+        .connect()
+        .await
+        .unwrap();
+    let mut world = world_url
+        .parse::<MySqlConnectOptions>()
+        .unwrap()
+        .connect()
+        .await
+        .unwrap();
+    let request = CMSG_PLAYER_LOGIN {
+        guid: Guid::new(104),
+    };
+
+    let snapshot = load_character_world_snapshot(&mut characters, &mut world, 10, &request)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(snapshot.character.location.map, 1);
+    let guids: Vec<_> = snapshot.spawns.iter().map(|spawn| spawn.guid).collect();
+    assert_eq!(guids, [10, 11, 14]);
+    assert_eq!(snapshot.models[&7][0].display_id, 100);
+    assert!(!snapshot.models.contains_key(&9));
+
+    let npc_guid = Guid::new(40_010);
+    let npc_state = NpcInitialState {
+        health: 30,
+        max_health: 40,
+        level: 2,
+        faction_template: 35,
+        timestamp: 0,
+        speeds: NpcMovementSpeeds {
+            walk: 2.5,
+            run: 7.0,
+            run_back: 4.5,
+            swim: 0.0,
+            swim_back: 0.0,
+            flight: 0.0,
+            flight_back: 0.0,
+            turn_rate: std::f32::consts::PI,
+            pitch_rate: std::f32::consts::PI,
+        },
+    };
+    let entry = prepare_initial_world_view(
+        snapshot.character.location,
+        snapshot.character.mover,
+        0.0,
+        &snapshot.spawns,
+        |id| {
+            let spawn = snapshot.spawns.iter().find(|spawn| spawn.guid == id)?;
+            Some(NpcCreateData {
+                spawn,
+                guid: npc_guid,
+                model: snapshot.models.get(&spawn.entry)?.first()?,
+                state: &npc_state,
+            })
+        },
+    )
+    .unwrap();
+    assert!(matches!(
+        entry.nearby.unwrap().objects.as_slice(),
+        [Object::CreateObject { guid3, .. }] if *guid3 == npc_guid
+    ));
+
+    let rejected = load_character_world_snapshot(&mut characters, &mut world, 11, &request)
+        .await
+        .unwrap();
+    assert!(rejected.is_none());
+}

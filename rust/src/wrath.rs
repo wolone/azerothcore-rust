@@ -15,7 +15,8 @@ pub use object_update::{
     VisibilityUpdateError,
 };
 pub use world_entry::{
-    prepare_initial_world_view, resolve_character_entry, CharacterEntry, CharacterEntryError,
+    load_character_world_snapshot, prepare_initial_world_view, resolve_character_entry,
+    CharacterEntry, CharacterEntryError, CharacterWorldError, CharacterWorldSnapshot,
     InitialWorldView, WorldEntryError, WorldEntryLocation,
 };
 

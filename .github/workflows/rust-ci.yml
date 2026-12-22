@@ -123,7 +123,8 @@ jobs:
           INSERT INTO acore_characters.characters VALUES
             (101, 10, 0, -8949, 524, 63, 0.5, NULL),
             (102, 11, 1, 10, 20, 30, 0, NULL),
-            (103, 10, 0, 0, 0, 0, 0, 123);
+            (103, 10, 0, 0, 0, 0, 0, 123),
+            (104, 10, 1, 4, 5, 6, 0.5, NULL);
           CREATE USER 'acore_reader'@'%' IDENTIFIED BY 'ci_reader_only';
           GRANT SELECT ON acore_characters.characters TO 'acore_reader'@'%';
           GRANT SELECT ON acore_world.* TO 'acore_reader'@'%';
@@ -187,8 +188,10 @@ jobs:
           ]
           PY
 
-      - name: Verify account-scoped character positions
+      - name: Verify account-scoped character and map data
         env:
           ACORE_TEST_CHARACTERS_URL: >-
             mysql://acore_reader:ci_reader_only@127.0.0.1:${{ job.services.mysql.ports[3306] }}/acore_characters
+          ACORE_TEST_WORLD_URL: >-
+            mysql://acore_reader:ci_reader_only@127.0.0.1:${{ job.services.mysql.ports[3306] }}/acore_world
         run: cargo test --all-features --test character_position_mysql -- --ignored

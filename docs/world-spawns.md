@@ -193,3 +193,12 @@ character still produces no location. The isolated CI fixture exercises a serial
 
 `resolve_character_entry` 将解码后的 3.3.5a 选角消息映射到当前已认证账号所属角色的存档位置。
 空 GUID、非玩家 GUID 会被拒绝，其他账号的角色不会返回位置。隔离 CI 验证了消息编码、解码和查询。
+
+`load_character_world_snapshot` reads the selected character first, then loads NPC spawns and
+models for that saved map from a separate world database. A refused selection does not initiate
+world data queries. The MySQL fixture builds the initial NPC create block from this snapshot with
+an explicitly supplied runtime GUID and initial NPC stats.
+
+`load_character_world_snapshot` 先校验选中角色的归属，再从独立世界库加载该角色保存地图的 NPC
+刷新和模型。拒绝选角时不查世界库。隔离 MySQL 测试用查得的数据加上显式提供的运行时 GUID 和
+初始属性，构建首批 NPC 的创建区块。
