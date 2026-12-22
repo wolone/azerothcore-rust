@@ -207,7 +207,58 @@ jobs:
           UPDATE acore_characters.characters SET name = 'Other' WHERE guid = 102;
           UPDATE acore_characters.characters SET name = 'Locked' WHERE guid = 106;
           UPDATE acore_characters.characters SET name = 'Inactive' WHERE guid = 107;
+          CREATE DATABASE acore_auth;
+          CREATE TABLE acore_auth.account (
+            id INT UNSIGNED PRIMARY KEY,
+            username VARCHAR(32) NOT NULL UNIQUE,
+            session_key BINARY(40) DEFAULT NULL,
+            online INT UNSIGNED NOT NULL DEFAULT 0,
+            last_ip VARCHAR(15) NOT NULL DEFAULT '127.0.0.1',
+            lock_country VARCHAR(2) NOT NULL DEFAULT '00',
+            expansion TINYINT UNSIGNED NOT NULL DEFAULT 2,
+            last_login TIMESTAMP NULL
+          );
+          CREATE TABLE acore_auth.realmlist (
+            id INT UNSIGNED PRIMARY KEY,
+            flag TINYINT UNSIGNED NOT NULL,
+            gamebuild INT UNSIGNED NOT NULL,
+            allowedSecurityLevel TINYINT UNSIGNED NOT NULL
+          );
+          CREATE TABLE acore_auth.account_access (
+            id INT UNSIGNED NOT NULL,
+            gmlevel TINYINT UNSIGNED NOT NULL,
+            RealmID INT NOT NULL,
+            PRIMARY KEY (id, RealmID)
+          );
+          CREATE TABLE acore_auth.account_banned (
+            id INT UNSIGNED NOT NULL,
+            bandate INT UNSIGNED NOT NULL,
+            unbandate INT UNSIGNED NOT NULL,
+            active TINYINT UNSIGNED NOT NULL,
+            PRIMARY KEY (id, bandate)
+          );
+          CREATE TABLE acore_auth.ip_banned (
+            ip VARCHAR(15) NOT NULL,
+            bandate INT UNSIGNED NOT NULL,
+            unbandate INT UNSIGNED NOT NULL,
+            PRIMARY KEY (ip, bandate)
+          );
+          INSERT INTO acore_auth.realmlist VALUES (1,0,12340,0), (2,0,12340,2), (3,2,12340,0);
+          INSERT INTO acore_auth.account (id, username, session_key, last_login) VALUES
+            (10,'FIXTURE',REPEAT(CHAR(42),40),NOW()),
+            (11,'BANNED',REPEAT(CHAR(42),40),NOW()),
+            (12,'EXPIRED',REPEAT(CHAR(42),40),NOW()-INTERVAL 1 DAY),
+            (13,'NOKEY',NULL,NOW()),
+            (14,'ONLINE',REPEAT(CHAR(42),40),NOW()),
+            (15,'COUNTRY',REPEAT(CHAR(42),40),NOW()),
+            (16,'IPBAN',REPEAT(CHAR(42),40),NOW());
+          UPDATE acore_auth.account SET online = 1 WHERE id = 14;
+          UPDATE acore_auth.account SET lock_country = 'CN' WHERE id = 15;
+          UPDATE acore_auth.account SET last_ip = '127.0.0.2' WHERE id = 16;
+          INSERT INTO acore_auth.account_banned VALUES (11,100,100,1), (10,99,100,1);
+          INSERT INTO acore_auth.ip_banned VALUES ('127.0.0.2',100,100);
           CREATE USER 'acore_reader'@'%' IDENTIFIED BY 'ci_reader_only';
+          GRANT SELECT ON acore_auth.* TO 'acore_reader'@'%';
           GRANT SELECT ON acore_characters.characters TO 'acore_reader'@'%';
           GRANT SELECT ON acore_characters.guild_member TO 'acore_reader'@'%';
           GRANT SELECT ON acore_characters.character_pet TO 'acore_reader'@'%';
@@ -275,6 +326,8 @@ jobs:
 
       - name: Verify account-scoped character and map data
         env:
+          ACORE_TEST_AUTH_URL: >-
+            mysql://acore_reader:ci_reader_only@127.0.0.1:${{ job.services.mysql.ports[3306] }}/acore_auth
           ACORE_TEST_CHARACTERS_URL: >-
             mysql://acore_reader:ci_reader_only@127.0.0.1:${{ job.services.mysql.ports[3306] }}/acore_characters
           ACORE_TEST_WORLD_URL: >-

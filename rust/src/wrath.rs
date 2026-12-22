@@ -15,7 +15,8 @@ mod request_router;
 mod session;
 mod world_entry;
 pub use authentication::{
-    TrustedWorldAccount, VerifiedWorldSession, WorldAuthChallenge, WorldAuthRejected,
+    AuthDatabaseError, TrustedWorldAccount, VerifiedWorldSession, WorldAuthChallenge,
+    WorldAuthRejected,
 };
 pub use character_list::{
     character_list_preview, character_list_with_appearance, character_list_with_equipment,

@@ -287,8 +287,7 @@ async fn character_world_snapshot_loads_only_the_saved_map_after_ownership_check
 #[ignore = "requires the isolated MySQL characters and world fixtures"]
 async fn authenticated_connection_serves_roster_entry_and_movement_in_order() {
     use acore_world_spawns::wrath::{
-        serve_world_session, NpcInitialState, NpcMovementSpeeds, RuntimeNpc, TrustedWorldAccount,
-        WorldAuthChallenge,
+        serve_world_session, NpcInitialState, NpcMovementSpeeds, RuntimeNpc, WorldAuthChallenge,
     };
     use acore_world_spawns::CreatureModel;
     use std::num::NonZeroU32;
@@ -333,8 +332,23 @@ async fn authenticated_connection_serves_roster_entry_and_movement_in_order() {
         client_proof,
         ..Default::default()
     };
-    let account = TrustedWorldAccount::new(NonZeroU32::new(10).unwrap(), username, fixture_key);
-    let (session, _) = challenge.verify(account, &request).unwrap().into_parts();
+    let mut auth = std::env::var("ACORE_TEST_AUTH_URL")
+        .unwrap()
+        .parse::<MySqlConnectOptions>()
+        .unwrap()
+        .connect()
+        .await
+        .unwrap();
+    let (session, _) = challenge
+        .verify_from_database(
+            &mut auth,
+            "127.0.0.1".parse().unwrap(),
+            NonZeroU32::new(600).unwrap(),
+            &request,
+        )
+        .await
+        .unwrap()
+        .into_parts();
     let runtime_guid = |id: u32| Guid::new(40_000 + u64::from(id));
     let server = serve_world_session(
         session,
@@ -439,4 +453,50 @@ async fn authenticated_connection_serves_roster_entry_and_movement_in_order() {
     };
     let (result, ()) = tokio::join!(server, client);
     result.unwrap();
+}
+
+#[cfg(feature = "wrath-wire")]
+#[tokio::test(flavor = "current_thread")]
+#[ignore = "requires the isolated MySQL auth fixture"]
+async fn database_handoff_denies_unavailable_accounts_and_realms() {
+    use acore_world_spawns::wrath::{AuthDatabaseError, WorldAuthChallenge};
+    use std::num::NonZeroU32;
+    use wow_world_messages::wrath::CMSG_AUTH_SESSION;
+
+    let mut auth = std::env::var("ACORE_TEST_AUTH_URL")
+        .unwrap()
+        .parse::<MySqlConnectOptions>()
+        .unwrap()
+        .connect()
+        .await
+        .unwrap();
+    for (name, realm, peer) in [
+        ("UNKNOWN", 1, "127.0.0.1"),
+        ("BANNED", 1, "127.0.0.1"),
+        ("EXPIRED", 1, "127.0.0.1"),
+        ("NOKEY", 1, "127.0.0.1"),
+        ("ONLINE", 1, "127.0.0.1"),
+        ("COUNTRY", 1, "127.0.0.1"),
+        ("IPBAN", 1, "127.0.0.2"),
+        ("FIXTURE", 1, "127.0.0.9"),
+        ("FIXTURE", 2, "127.0.0.1"),
+        ("FIXTURE", 3, "127.0.0.1"),
+    ] {
+        let challenge = WorldAuthChallenge::new(NonZeroU32::new(realm).unwrap());
+        let request = CMSG_AUTH_SESSION {
+            username: name.into(),
+            client_build: 12340,
+            realm_id: realm,
+            ..Default::default()
+        };
+        let result = challenge
+            .verify_from_database(
+                &mut auth,
+                peer.parse().unwrap(),
+                NonZeroU32::new(600).unwrap(),
+                &request,
+            )
+            .await;
+        assert!(matches!(result, Err(AuthDatabaseError::Unavailable)));
+    }
 }

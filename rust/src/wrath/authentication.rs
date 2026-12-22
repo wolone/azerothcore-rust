@@ -2,7 +2,8 @@
 //! No listener, credential database, or account authorization policy is implemented here.
 
 use super::WorldSession;
-use std::num::NonZeroU32;
+use sqlx::MySqlConnection;
+use std::{net::Ipv4Addr, num::NonZeroU32};
 use wow_srp::{
     normalized_string::NormalizedString,
     wrath_header::{ProofSeed, ServerCrypto},
@@ -42,6 +43,43 @@ pub enum WorldAuthRejected {
     InvalidProof,
 }
 
+/// Database-backed handoff errors. Transport callers should map authorization and proof
+/// rejections to a generic failure response and avoid logging credentials.
+#[derive(Debug)]
+pub enum AuthDatabaseError {
+    Unavailable,
+    Rejected(WorldAuthRejected),
+    Database(sqlx::Error),
+}
+
+const AUTHORIZED_ACCOUNT: &str = "
+    SELECT a.id, a.username, a.session_key
+    FROM account AS a
+    INNER JOIN realmlist AS r ON r.id = ?
+    WHERE a.username = ?
+      AND a.session_key IS NOT NULL
+      AND a.online = 0
+      AND a.last_ip = ?
+      AND a.lock_country = '00'
+      AND a.expansion = 2
+      AND TIMESTAMPDIFF(SECOND, a.last_login, CURRENT_TIMESTAMP) BETWEEN 0 AND ?
+      AND r.flag = 0
+      AND r.gamebuild = 12340
+      AND COALESCE((
+          SELECT aa.gmlevel FROM account_access AS aa
+          WHERE aa.id = a.id AND aa.RealmID IN (-1, r.id)
+          ORDER BY aa.RealmID DESC LIMIT 1
+      ), 0) >= r.allowedSecurityLevel
+      AND NOT EXISTS (
+          SELECT 1 FROM account_banned AS ab WHERE ab.id = a.id AND ab.active = 1
+            AND (ab.unbandate = ab.bandate OR ab.unbandate > UNIX_TIMESTAMP())
+      )
+      AND NOT EXISTS (
+          SELECT 1 FROM ip_banned AS ipb WHERE ipb.ip = a.last_ip
+            AND (ipb.unbandate = ipb.bandate OR ipb.unbandate > UNIX_TIMESTAMP())
+      )
+";
+
 /// Only successful proof verification at this boundary creates this type.
 pub struct VerifiedWorldSession {
     session: WorldSession,
@@ -58,6 +96,40 @@ impl WorldAuthChallenge {
 
     pub fn seed(&self) -> u32 {
         self.seed.seed()
+    }
+
+    /// Read-only stock login database integration for an isolated, open, Wrath-only realm.
+    ///
+    /// This conservative initial policy requires the actual IPv4 peer to match the login
+    /// service's recorded address, a fresh session and an unlocked country policy. It denies
+    /// already-online accounts, unavailable realms and restricted accounts rather than
+    /// guessing at policies not yet implemented. The peer is supplied by the transport.
+    pub async fn verify_from_database(
+        self,
+        auth_db: &mut MySqlConnection,
+        peer: Ipv4Addr,
+        max_session_age_seconds: NonZeroU32,
+        request: &CMSG_AUTH_SESSION,
+    ) -> Result<VerifiedWorldSession, AuthDatabaseError> {
+        if request.client_build != 12340 || request.realm_id != self.realm.get() {
+            return Err(AuthDatabaseError::Unavailable);
+        }
+        let name = NormalizedString::new(&request.username)
+            .map_err(|_| AuthDatabaseError::Unavailable)?;
+        let row = sqlx::query_as::<_, (u32, String, Vec<u8>)>(AUTHORIZED_ACCOUNT)
+            .bind(self.realm.get())
+            .bind(name.to_string())
+            .bind(peer.to_string())
+            .bind(max_session_age_seconds.get())
+            .fetch_optional(auth_db)
+            .await
+            .map_err(AuthDatabaseError::Database)?
+            .ok_or(AuthDatabaseError::Unavailable)?;
+        let account = NonZeroU32::new(row.0).ok_or(AuthDatabaseError::Unavailable)?;
+        let username = NormalizedString::new(row.1).map_err(|_| AuthDatabaseError::Unavailable)?;
+        let key = row.2.try_into().map_err(|_| AuthDatabaseError::Unavailable)?;
+        self.verify(TrustedWorldAccount::new(account, username, key), request)
+            .map_err(AuthDatabaseError::Rejected)
     }
 
     /// Uses a previously authorized account record. The library performs proof verification

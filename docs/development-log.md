@@ -6,11 +6,18 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+### Stock auth database handoff / 上游登录库交接
+
+- Read only the current session record from the stock auth schema and verify the request using the existing library. The initial conservative policy admits only the configured open Wrath realm, fresh session from the recorded IPv4 peer, permitted security level, non-banned and offline account without an unresolved country restriction.
+- The isolated third MySQL schema tests forbidden account, expired or missing session, wrong peer, IP ban and restricted or offline realm. No production database access, login writes, public socket listener, or multi-session policy is implemented.
+- 接入上游登录库只读会话查询，要求正确服务器版本、同一可信 IPv4、近期登录会话、服务器准入权限及未封禁。对尚未支持的限制保守拒绝；所有数据均为 CI 合成夹具。
+
 ### Verified login-service handoff / 已验证的登录服务交接
 
 - Added the established [wow_srp](https://docs.rs/wow_srp/0.7.0/wow_srp/wrath_header/) library for Wrath compatibility at the authentication boundary. The trusted login service supplies the already-authorized account; the proof must verify before the Rust world session is created.
 - The synthetic fixture now enters through the library-backed proof check. Account, build, realm, and invalid proof rejections are tested. There is no public listener or custom cryptography; a future transport must preserve account policy, challenge expiration, input limits, and generic client-facing failures.
 - 复用现有库验证 Wrath 登录证明，通过后才能进入 Rust 世界会话。隔离账户测试验证正确交接与拒绝错误账号、客户端版本、服务器及证明。尚未接入真实登录服务、网络监听或原版客户端。
+- [Authentication handoff CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50947157979): valid and rejected proof cases plus the isolated typed session loop.
 
 ### NPC minimum-level stats / NPC 最低等级属性
 
