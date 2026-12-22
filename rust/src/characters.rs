@@ -4,8 +4,9 @@ use sqlx::{MySqlConnection, Row};
 
 const CHARACTER_POSITION: &str = "
     SELECT map, position_x, position_y, position_z, orientation
-    FROM characters
-    WHERE account = ? AND guid = ? AND deleteDate IS NULL AND deleteInfos_Name IS NULL
+    FROM characters AS c
+    WHERE c.account = ? AND c.guid = ? AND c.deleteDate IS NULL AND c.deleteInfos_Name IS NULL
+      AND NOT EXISTS (SELECT 1 FROM character_banned AS cb WHERE cb.guid = c.guid AND cb.active = 1)
 ";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -18,7 +19,7 @@ pub struct CharacterPosition {
 }
 
 /// Looks up an active character for an already-authenticated account.
-/// A mismatched account, missing character, or soft-deleted row returns `None`.
+/// Missing, foreign, soft-deleted, and actively banned characters return `None`.
 pub async fn load_character_position(
     db: &mut MySqlConnection,
     account_id: u32,
@@ -53,7 +54,10 @@ const CHARACTER_ROSTER: &str = "
     SELECT c.guid, c.name, c.race, c.class, c.gender, c.skin, c.face, c.hairStyle,
            c.hairColor, c.facialStyle, c.level, c.zone, c.map,
            c.position_x, c.position_y, c.position_z, c.orientation, gm.guildid, c.at_login, c.playerFlags, c.equipmentCache,
-           cp.entry AS pet_entry, cp.modelid AS pet_display_id, cp.level AS pet_level
+           cp.entry AS pet_entry, cp.modelid AS pet_display_id, cp.level AS pet_level,
+           CAST(EXISTS (
+               SELECT 1 FROM character_banned AS cb WHERE cb.guid = c.guid AND cb.active = 1
+           ) AS UNSIGNED) AS login_locked
     FROM characters AS c
     LEFT JOIN guild_member AS gm ON c.guid = gm.guid
     LEFT JOIN character_pet AS cp ON cp.id = (
@@ -89,6 +93,7 @@ pub struct CharacterSummary {
     pub player_flags: u32,
     pub equipment_items: [u32; CHARACTER_EQUIPMENT_SLOTS],
     pub pet: Option<CharacterPet>,
+    pub login_locked: bool,
     pub position: CharacterPosition,
 }
 
@@ -138,6 +143,7 @@ pub async fn load_character_roster(
                 player_flags: row.try_get("playerFlags")?,
                 equipment_items: equipment_items(cache.as_deref()),
                 pet,
+                login_locked: row.try_get::<u64, _>("login_locked")? != 0,
                 position: CharacterPosition {
                     map: row.try_get("map")?,
                     x: row.try_get("position_x")?,

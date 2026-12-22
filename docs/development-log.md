@@ -6,9 +6,17 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Matched AzerothCore's active character restriction: mark the roster row as locked and reject entry lookup while the restriction is active.
+- The MySQL fixture verifies inactive history and multiple restriction rows do not duplicate roster entries.
+- 对齐上游角色限制：有效时在列表标锁且不返回入图位置；历史失效记录不拦截，多条记录不会重复列角色。
+
+### Current pet preview / 当前宠物预览
+
 - Connected the character-list preview to the current Hunter/Warlock pets, resolving family from world templates.
 - The dual-schema test checks active-slot filtering and hides pets for ghost previews.
 - 补齐猎人和术士当前宠物的预览；双库测试验证当前槽过滤、世界库宠物种类和幽灵角色隐藏宠物。
+
+- [Current pet preview CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50937251772).
 
 ### Equipment appearance / 装备外观
 

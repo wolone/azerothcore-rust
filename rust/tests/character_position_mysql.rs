@@ -39,6 +39,15 @@ async fn character_position_is_scoped_to_active_characters_of_the_account() {
     assert_eq!(load_character_roster(&mut db, 11).await.unwrap().len(), 1);
     assert!(load_character_roster(&mut db, 0).await.unwrap().is_empty());
 
+    let locks = load_character_roster(&mut db, 12).await.unwrap();
+    assert_eq!(locks.len(), 2);
+    assert!(locks[0].login_locked);
+    assert!(!locks[1].login_locked);
+    let blocked = load_character_position(&mut db, 12, 106).await.unwrap();
+    let allowed = load_character_position(&mut db, 12, 107).await.unwrap();
+    assert!(blocked.is_none());
+    assert!(allowed.is_some());
+
     #[cfg(feature = "wrath-wire")]
     {
         use acore_world_spawns::wrath::{
@@ -69,6 +78,9 @@ async fn character_position_is_scoped_to_active_characters_of_the_account() {
         assert_eq!(packet.characters[0].recustomization_flags, 0x0010_0000);
         assert_eq!(packet.characters[1].flags, 0x4c00);
         assert_eq!(packet.characters[1].recustomization_flags, 0x0000_0001);
+        let locked = character_list_preview(&locks).unwrap();
+        assert_eq!(locked.characters[0].flags, 0x0100_0000);
+        assert_eq!(locked.characters[1].flags, 0);
 
         let request = CMSG_PLAYER_LOGIN {
             guid: Guid::new(101),

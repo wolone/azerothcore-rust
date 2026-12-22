@@ -233,3 +233,10 @@ templates, Death Knight-specific rules, and enchantment auras are not yet repres
 
 `load_character_list_preview` 从两套只读库解析装备和猎人／术士当前宠物。角色以幽灵状态展示时，
 不显示宠物；暂未处理死亡骑士特例、缺失的宠物模板和附魔光效。
+
+Active entries in `character_banned` mark a character as locked in the roster and prevent the
+read-only entry lookup from resolving that character. Inactive historical rows have no effect.
+This depends on the existing server's maintained active marker and is not an account login policy.
+
+`character_banned` 中仍有效的记录会让角色在列表显示为锁定，并使入图查询不返回该角色。
+历史失效记录不影响查询。这里只使用上游维护的有效状态，不替代账号登录验证。

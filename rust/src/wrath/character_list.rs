@@ -26,6 +26,7 @@ const HIDE_HELM: u32 = 0x0400;
 const HIDE_CLOAK: u32 = 0x0800;
 const CHARACTER_GHOST: u32 = 0x2000;
 const CHARACTER_RENAME: u32 = 0x4000;
+const CHARACTER_LOCKED: u32 = 0x0100_0000;
 
 fn preview_flags(row: &CharacterSummary) -> (u32, u32) {
     let mut flags = row.player_flags & (HIDE_HELM | HIDE_CLOAK);
@@ -34,6 +35,9 @@ fn preview_flags(row: &CharacterSummary) -> (u32, u32) {
     }
     if row.at_login & AT_LOGIN_RENAME != 0 {
         flags |= CHARACTER_RENAME;
+    }
+    if row.login_locked {
+        flags |= CHARACTER_LOCKED;
     }
     let customization = if row.at_login & AT_LOGIN_CUSTOMIZE != 0 {
         0x0000_0001
@@ -216,6 +220,7 @@ mod tests {
             player_flags: 0,
             equipment_items: [0; crate::characters::CHARACTER_EQUIPMENT_SLOTS],
             pet: None,
+            login_locked: false,
             position: CharacterPosition {
                 map: 0,
                 x: -8949.0,
