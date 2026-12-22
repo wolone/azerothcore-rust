@@ -125,10 +125,15 @@ async fn character_position_is_scoped_to_active_characters_of_the_account() {
 async fn character_world_snapshot_loads_only_the_saved_map_after_ownership_check() {
     use acore_world_spawns::wrath::{
         load_character_list_preview, load_character_world_snapshot, prepare_initial_world_view,
-        NpcCreateData, NpcInitialState, NpcMovementSpeeds,
+        NpcCreateData, NpcInitialState, NpcMovementSpeeds, WorldRequest, WorldRequestRejected,
+        WorldSession, WorldSessionError,
     };
+    use std::num::NonZeroU32;
     use wow_world_messages::{
-        wrath::{opcodes::ServerOpcodeMessage, Object, ServerMessage, CMSG_PLAYER_LOGIN},
+        wrath::{
+            opcodes::{ClientOpcodeMessage, ServerOpcodeMessage},
+            Object, ServerMessage, CMSG_PLAYER_LOGIN, MSG_MOVE_HEARTBEAT,
+        },
         Guid,
     };
 
@@ -150,10 +155,22 @@ async fn character_world_snapshot_loads_only_the_saved_map_after_ownership_check
         guid: Guid::new(104),
     };
 
-    let snapshot = load_character_world_snapshot(&mut characters, &mut world, 10, &request)
+    let mut session = WorldSession::for_authenticated_account(NonZeroU32::new(10).unwrap());
+    assert!(matches!(
+        session.route(ClientOpcodeMessage::CMSG_CHAR_ENUM),
+        Ok(WorldRequest::CharacterList)
+    ));
+    let snapshot = session
+        .select(&mut characters, &mut world, &request)
         .await
         .unwrap()
         .unwrap();
+    assert_eq!(
+        session
+            .route(ClientOpcodeMessage::CMSG_CHAR_ENUM)
+            .unwrap_err(),
+        WorldRequestRejected::WrongStage
+    );
     assert_eq!(snapshot.character.location.map, 1);
     let guids: Vec<_> = snapshot.spawns.iter().map(|spawn| spawn.guid).collect();
     assert_eq!(guids, [10, 11, 14]);
@@ -195,8 +212,21 @@ async fn character_world_snapshot_loads_only_the_saved_map_after_ownership_check
         },
     )
     .unwrap();
+    let wrong = prepare_initial_world_view(
+        snapshot.character.location,
+        Guid::new(999),
+        0.0,
+        &[],
+        |_| unreachable!(),
+    )
+    .unwrap();
     assert!(matches!(
-        entry.nearby.unwrap().objects.as_slice(),
+        session.enter_world(wrong),
+        Err(WorldSessionError::InitialViewMismatch)
+    ));
+    let (_, initial_npcs) = session.enter_world(entry).unwrap();
+    assert!(matches!(
+        initial_npcs.unwrap().objects.as_slice(),
         [Object::CreateObject { guid3, .. }] if *guid3 == npc_guid
     ));
 
@@ -220,6 +250,27 @@ async fn character_world_snapshot_loads_only_the_saved_map_after_ownership_check
     assert_eq!(packet.characters[1].pet_display_id, 900);
     assert_eq!(packet.characters[1].pet_level.as_int(), 7);
     assert_eq!(packet.characters[1].pet_family.as_int(), 1);
+
+    let mut heartbeat = MSG_MOVE_HEARTBEAT {
+        guid: snapshot.character.mover,
+        ..Default::default()
+    };
+    heartbeat.info.position.x = snapshot.character.location.x;
+    heartbeat.info.position.y = snapshot.character.location.y;
+    heartbeat.info.position.z = snapshot.character.location.z;
+    assert!(matches!(
+        session.route(heartbeat.clone().into()),
+        Ok(WorldRequest::Movement(_))
+    ));
+    let unchanged = session
+        .movement_update(
+            &heartbeat,
+            &snapshot.spawns,
+            |_| unreachable!(),
+            |_| unreachable!(),
+        )
+        .unwrap();
+    assert!(unchanged.is_none());
 
     let rejected = load_character_world_snapshot(&mut characters, &mut world, 11, &request)
         .await

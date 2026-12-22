@@ -248,3 +248,12 @@ The router does not authenticate, open sockets, or advance stages on its own.
 
 `route_world_request` 按服务端提供的会话阶段分派已解码消息：角色列表和选角只在角色界面处理，
 移动只在入图后处理，认证前拒绝这些世界请求。它不实现身份认证，也不打开网络端口。
+
+`WorldSession` coordinates the character screen, loading, and in-world states for an existing
+authenticated account. It looks up the selected character without accepting an account ID from
+the packet, rejects requests during loading, and accepts the initial view only for the selected
+mover and map. The test exercises this sequence against isolated databases; no authenticating
+listener is provided.
+
+`WorldSession` 将已认证账号的角色界面、加载中和入图后状态串联起来。账号不从客户端消息取得；
+加载中不处理世界请求，初始视野必须与已选角色和地图匹配。隔离数据库测试不启动认证监听。

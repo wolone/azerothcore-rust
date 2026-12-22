@@ -53,6 +53,10 @@ impl VisibilityTracker {
         }
     }
 
+    pub fn map(&self) -> u16 {
+        self.map
+    }
+
     pub fn update(&mut self, area: ViewArea, spawns: &[Spawn]) -> VisibilityDelta {
         let next: BTreeSet<_> = spawns
             .iter()

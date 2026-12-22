@@ -10,6 +10,7 @@ mod character_list;
 mod npc_create;
 mod object_update;
 mod request_router;
+mod session;
 mod world_entry;
 pub use character_list::{
     character_list_preview, character_list_with_appearance, character_list_with_equipment,
@@ -21,6 +22,7 @@ pub use object_update::{
     VisibilityUpdateError,
 };
 pub use request_router::{route_world_request, WorldRequest, WorldRequestRejected, WorldStage};
+pub use session::{WorldSession, WorldSessionError};
 pub use world_entry::{
     load_character_world_snapshot, prepare_initial_world_view, resolve_character_entry,
     CharacterEntry, CharacterEntryError, CharacterWorldError, CharacterWorldSnapshot,

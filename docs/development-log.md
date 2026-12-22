@@ -6,9 +6,17 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Wired the offline character screen, map loading, and movement into an authenticated-account world session.
+- Initial view must match the selected mover and map; mismatches leave loading state unchanged.
+- 用同一离线会话状态串联角色列表、选角、入图和移动；不匹配角色或地图时保留加载状态。
+
+### Trusted request stages / 可信请求阶段
+
 - Added offline request routing for the authenticated character screen and in-world movement stages.
 - Before authentication, roster, selection, and movement are rejected. Stage and authentication remain caller-owned.
 - 新增离线请求路由：认证前拒绝世界请求，选角阶段和入图后的移动分开处理。不会自行认证或启用监听。
+
+- [Request-stage routing CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50937947535).
 
 ### Active character restrictions / 有效角色限制
 
