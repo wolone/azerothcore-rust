@@ -364,4 +364,53 @@ mod tests {
             .unwrap();
         assert!(unchanged.is_none());
     }
+
+    #[test]
+    fn initial_world_view_seeds_npcs_before_the_first_heartbeat() {
+        use crate::wrath::{prepare_initial_world_view, WorldEntryLocation};
+        use wow_world_messages::wrath::MSG_MOVE_HEARTBEAT;
+
+        let spawns = [Spawn::from((7, 3, 0, "Guard".into(), 4.0, 5.0, 6.0, 0.5))];
+        let model = CreatureModel {
+            index: 1,
+            display_id: 200,
+            scale: 1.25,
+            weight: 1.0,
+        };
+        let guid = Guid::new(3007);
+        let mover = Guid::new(42);
+        let state = initial_state();
+        let location = WorldEntryLocation {
+            map: 0,
+            x: 4.0,
+            y: 5.0,
+            z: 6.0,
+            orientation: 0.5,
+        };
+        let mut initial = prepare_initial_world_view(location, mover, 5.0, &spawns, |id| {
+            (id == 7).then_some(NpcCreateData {
+                spawn: &spawns[0],
+                guid,
+                model: &model,
+                state: &state,
+            })
+        })
+        .unwrap();
+        assert!(matches!(
+            initial.nearby.take().unwrap().objects.as_slice(),
+            [Object::CreateObject { guid3, .. }] if *guid3 == guid
+        ));
+
+        let mut heartbeat = MSG_MOVE_HEARTBEAT {
+            guid: mover,
+            ..Default::default()
+        };
+        heartbeat.info.position.x = location.x;
+        heartbeat.info.position.y = location.y;
+        let same_position = initial
+            .movement
+            .build_heartbeat_update(&heartbeat, &spawns, |_| unreachable!(), |_| unreachable!())
+            .unwrap();
+        assert!(same_position.is_none());
+    }
 }

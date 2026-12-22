@@ -162,3 +162,10 @@ remain outside this helper.
 
 `BoundMovementView::build_heartbeat_update` 只在对象区块全部构建成功后推进视野状态。
 如果缺少对象数据，补齐后重试同一次移动仍能得到原本应发的更新。网络发送和确认不在此方法内。
+
+`prepare_initial_world_view` builds a Wrath initial map-location packet and the NPC blocks for
+the initial view, then retains that view for movement. The first heartbeat at the same position
+does not create the same NPCs again. These are offline packet values, not a complete login sequence.
+
+`prepare_initial_world_view` 同时准备 3.3.5a 入图位置和首批 NPC 区块，并把初始视野交给后续移动。
+角色在原地发送第一条心跳时不会重复创建 NPC。这仍是离线消息构建，不是完整登录流程。

@@ -6,9 +6,17 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Added offline Wrath initial map-location and NPC-view preparation for a server-authorized character.
+- Seeded movement tracking from the initial view so an unchanged first heartbeat does not duplicate NPC creates.
+- 新增离线入图位置和首批 NPC 的消息构建；复用初始视野，避免第一条原地心跳重复创建。
+
+### Retryable movement updates / 可重试移动更新
+
 - Bound heartbeat-to-update building commits the new view only after object resolution succeeds.
 - A test now retries the same heartbeat after missing runtime data is supplied, without losing the create event.
 - 对象数据全部就绪后才更新视野；缺少数据后重试同一条移动，仍能生成 NPC 创建消息。
+
+- [Movement retry CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50931000265).
 
 ### Combined visibility update / 合并视野更新
 
