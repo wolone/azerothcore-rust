@@ -185,7 +185,6 @@ pub fn character_list_with_appearance(
                 pet_display_id,
                 pet_level: pet_level.into(),
                 pet_family,
-                ..Default::default()
             })
         })
         .collect::<Result<Vec<_>, _>>()?;
