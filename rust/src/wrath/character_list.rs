@@ -1,9 +1,14 @@
-use crate::{characters::CharacterSummary, items::ItemDisplay};
+use crate::{
+    characters::{load_character_roster, CharacterSummary},
+    items::{load_item_displays, ItemDisplay},
+    pets::load_pet_families,
+};
+use sqlx::MySqlConnection;
 use std::collections::HashMap;
 use wow_world_messages::{
     wrath::{
-        Area, Character, CharacterGear, Class, Gender, InventoryType, Map, Race, Vector3d,
-        SMSG_CHAR_ENUM,
+        Area, Character, CharacterGear, Class, CreatureFamily, Gender, InventoryType, Map, Race,
+        Vector3d, SMSG_CHAR_ENUM,
     },
     Guid,
 };
@@ -48,6 +53,36 @@ pub enum InvalidCharacterList {
     InvalidField { guid: u32, field: &'static str },
 }
 
+#[derive(Debug)]
+pub enum CharacterListLoadError {
+    Database(sqlx::Error),
+    InvalidRoster(InvalidCharacterList),
+}
+
+/// Loads a character-list preview for the authenticated session account from read-only databases.
+pub async fn load_character_list_preview(
+    characters_db: &mut MySqlConnection,
+    world_db: &mut MySqlConnection,
+    session_account_id: u32,
+) -> Result<SMSG_CHAR_ENUM, CharacterListLoadError> {
+    let roster = load_character_roster(characters_db, session_account_id)
+        .await
+        .map_err(CharacterListLoadError::Database)?;
+    let item_ids: Vec<_> = roster.iter().flat_map(|row| row.equipment_items).collect();
+    let items = load_item_displays(world_db, &item_ids)
+        .await
+        .map_err(CharacterListLoadError::Database)?;
+    let pet_entries: Vec<_> = roster
+        .iter()
+        .filter_map(|row| row.pet.map(|pet| pet.entry))
+        .collect();
+    let families = load_pet_families(world_db, &pet_entries)
+        .await
+        .map_err(CharacterListLoadError::Database)?;
+    character_list_with_appearance(&roster, &items, &families)
+        .map_err(CharacterListLoadError::InvalidRoster)
+}
+
 /// Builds a Wrath character-list preview from trusted account-scoped summaries.
 /// This variant does not look up equipment; use the version with resolved appearances to do so.
 pub fn character_list_preview(
@@ -56,10 +91,20 @@ pub fn character_list_preview(
     character_list_with_equipment(roster, &HashMap::new())
 }
 
-/// Uses resolved item appearances from the world database. Enchant visuals are not resolved here.
+/// Uses resolved item appearances from the world database without pet preview data.
 pub fn character_list_with_equipment(
     roster: &[CharacterSummary],
     items: &HashMap<u32, ItemDisplay>,
+) -> Result<SMSG_CHAR_ENUM, InvalidCharacterList> {
+    character_list_with_appearance(roster, items, &HashMap::new())
+}
+
+/// Adds equipment and eligible active Hunter/Warlock pets to the list.
+/// Enchant visuals, Death Knight pet rules, and server-policy flags remain out of scope.
+pub fn character_list_with_appearance(
+    roster: &[CharacterSummary],
+    items: &HashMap<u32, ItemDisplay>,
+    pet_families: &HashMap<u32, u8>,
 ) -> Result<SMSG_CHAR_ENUM, InvalidCharacterList> {
     if roster.len() > usize::from(u8::MAX) {
         return Err(InvalidCharacterList::TooManyCharacters);
@@ -104,6 +149,15 @@ pub fn character_list_with_equipment(
                     enchantment: 0,
                 }
             });
+            let pet = row.pet.and_then(|pet| {
+                if !matches!(row.class, 3 | 9) || flags & CHARACTER_GHOST != 0 {
+                    return None;
+                }
+                let family = CreatureFamily::from_int(*pet_families.get(&pet.entry)?).ok()?;
+                let level = u8::try_from(pet.level).ok()?;
+                Some((pet.display_id, level, family))
+            });
+            let (pet_display_id, pet_level, pet_family) = pet.unwrap_or_default();
             Ok(Character {
                 guid: Guid::new(u64::from(row.guid)),
                 name: row.name.clone(),
@@ -128,6 +182,9 @@ pub fn character_list_with_equipment(
                     z: p.z,
                 },
                 equipment,
+                pet_display_id,
+                pet_level: pet_level.into(),
+                pet_family,
                 ..Default::default()
             })
         })
@@ -159,6 +216,7 @@ mod tests {
             at_login: 0,
             player_flags: 0,
             equipment_items: [0; crate::characters::CHARACTER_EQUIPMENT_SLOTS],
+            pet: None,
             position: CharacterPosition {
                 map: 0,
                 x: -8949.0,

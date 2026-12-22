@@ -6,9 +6,17 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Connected the character-list preview to the current Hunter/Warlock pets, resolving family from world templates.
+- The dual-schema test checks active-slot filtering and hides pets for ghost previews.
+- 补齐猎人和术士当前宠物的预览；双库测试验证当前槽过滤、世界库宠物种类和幽灵角色隐藏宠物。
+
+### Equipment appearance / 装备外观
+
 - Added basic equipment appearance for Wrath character lists using saved slots and world item templates.
 - Kept slot alignment on malformed or missing items. Enchantment aura lookups are not implemented.
 - 角色列表可用角色库装备槽和世界库物品模板生成基础外观；异常或缺失槽位不挪动，附魔光效尚未接入。
+
+- [Equipment appearance CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50936376183).
 
 ### Character display flags / 角色列表状态标记
 

@@ -111,12 +111,9 @@ async fn character_position_is_scoped_to_active_characters_of_the_account() {
 #[tokio::test(flavor = "current_thread")]
 #[ignore = "requires the isolated MySQL characters and world fixtures"]
 async fn character_world_snapshot_loads_only_the_saved_map_after_ownership_check() {
-    use acore_world_spawns::{
-        items::load_item_displays,
-        wrath::{
-            character_list_with_equipment, load_character_world_snapshot,
-            prepare_initial_world_view, NpcCreateData, NpcInitialState, NpcMovementSpeeds,
-        },
+    use acore_world_spawns::wrath::{
+        load_character_list_preview, load_character_world_snapshot, prepare_initial_world_view,
+        NpcCreateData, NpcInitialState, NpcMovementSpeeds,
     };
     use wow_world_messages::{
         wrath::{opcodes::ServerOpcodeMessage, Object, ServerMessage, CMSG_PLAYER_LOGIN},
@@ -191,10 +188,9 @@ async fn character_world_snapshot_loads_only_the_saved_map_after_ownership_check
         [Object::CreateObject { guid3, .. }] if *guid3 == npc_guid
     ));
 
-    let roster = load_character_roster(&mut characters, 10).await.unwrap();
-    let ids: Vec<_> = roster.iter().flat_map(|row| row.equipment_items).collect();
-    let displays = load_item_displays(&mut world, &ids).await.unwrap();
-    let preview = character_list_with_equipment(&roster, &displays).unwrap();
+    let preview = load_character_list_preview(&mut characters, &mut world, 10)
+        .await
+        .unwrap();
     let mut bytes = Vec::new();
     preview.write_unencrypted_server(&mut bytes).unwrap();
     let packet = ServerOpcodeMessage::read_unencrypted(bytes.as_slice()).unwrap();
@@ -208,6 +204,10 @@ async fn character_world_snapshot_loads_only_the_saved_map_after_ownership_check
     assert_eq!(equipment[1].equipment_display_id, 0);
     assert_eq!(equipment[2].equipment_display_id, 9_001);
     assert_eq!(equipment[3].equipment_display_id, 0);
+    assert_eq!(packet.characters[0].pet_display_id, 0);
+    assert_eq!(packet.characters[1].pet_display_id, 900);
+    assert_eq!(packet.characters[1].pet_level.as_int(), 7);
+    assert_eq!(packet.characters[1].pet_family.as_int(), 1);
 
     let rejected = load_character_world_snapshot(&mut characters, &mut world, 11, &request)
         .await

@@ -65,7 +65,8 @@ jobs:
             mysql --default-character-set=utf8mb4 --user=root acore_world <<'SQL'
           CREATE TABLE creature_template (
             entry INT UNSIGNED PRIMARY KEY,
-            name VARCHAR(100) NOT NULL
+            name VARCHAR(100) NOT NULL,
+            family TINYINT NOT NULL DEFAULT 0
           ) CHARACTER SET utf8mb4;
           CREATE TABLE creature (
             guid INT UNSIGNED PRIMARY KEY,
@@ -99,7 +100,7 @@ jobs:
             Probability FLOAT NOT NULL,
             PRIMARY KEY (CreatureID, Idx)
           );
-          INSERT INTO creature_template VALUES (7, '守卫'), (8, 'Wolf'), (9, 'Other map');
+          INSERT INTO creature_template (entry, name, family) VALUES (7, '守卫', 0), (8, 'Wolf', 1), (9, 'Other map', 0);
           INSERT INTO creature_template_model VALUES
             (7, 1, 200, 1.25, 0.25), (7, 0, 100, 1, 0.75), (9, 0, 300, 1, 1);
           INSERT INTO creature VALUES
@@ -142,6 +143,16 @@ jobs:
             playerFlags INT UNSIGNED NOT NULL DEFAULT 0,
             equipmentCache LONGTEXT DEFAULT NULL
           );
+          CREATE TABLE acore_characters.character_pet (
+            id INT UNSIGNED PRIMARY KEY,
+            entry INT UNSIGNED NOT NULL,
+            owner INT UNSIGNED NOT NULL,
+            modelid INT UNSIGNED DEFAULT NULL,
+            level SMALLINT UNSIGNED NOT NULL,
+            slot TINYINT UNSIGNED NOT NULL
+          );
+          INSERT INTO acore_characters.character_pet VALUES
+            (1, 8, 101, 900, 7, 0), (2, 8, 101, 999, 6, 1), (3, 8, 104, 901, 8, 0);
           CREATE TABLE acore_characters.guild_member (
             guid INT UNSIGNED PRIMARY KEY,
             guildid INT UNSIGNED NOT NULL
@@ -157,14 +168,15 @@ jobs:
             (guid, account, map, position_x, position_y, position_z, orientation, deleteInfos_Name)
             VALUES (105, 10, 0, 0, 0, 0, 0, 'Deleted');
           UPDATE acore_characters.characters
-            SET name = 'First', `order` = 2, playerFlags = 3088, at_login = 2121,
+            SET name = 'First', `order` = 2, race = 3, class = 3, level = 10, playerFlags = 3088, at_login = 2121,
                 equipmentCache = '500 444 bad 2 501 3 999 0' WHERE guid = 101;
           UPDATE acore_characters.characters
-            SET name = 'Second', `order` = 0, at_login = 160, playerFlags = 16, zone = 12 WHERE guid = 104;
+            SET name = 'Second', `order` = 0, class = 9, at_login = 160, playerFlags = 16, zone = 12 WHERE guid = 104;
           UPDATE acore_characters.characters SET name = 'Other' WHERE guid = 102;
           CREATE USER 'acore_reader'@'%' IDENTIFIED BY 'ci_reader_only';
           GRANT SELECT ON acore_characters.characters TO 'acore_reader'@'%';
           GRANT SELECT ON acore_characters.guild_member TO 'acore_reader'@'%';
+          GRANT SELECT ON acore_characters.character_pet TO 'acore_reader'@'%';
           GRANT SELECT ON acore_world.* TO 'acore_reader'@'%';
           SQL
 

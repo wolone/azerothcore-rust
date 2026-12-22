@@ -52,12 +52,23 @@ fn equipment_items(cache: Option<&str>) -> [u32; CHARACTER_EQUIPMENT_SLOTS] {
 const CHARACTER_ROSTER: &str = "
     SELECT c.guid, c.name, c.race, c.class, c.gender, c.skin, c.face, c.hairStyle,
            c.hairColor, c.facialStyle, c.level, c.zone, c.map,
-           c.position_x, c.position_y, c.position_z, c.orientation, gm.guildid, c.at_login, c.playerFlags, c.equipmentCache
+           c.position_x, c.position_y, c.position_z, c.orientation, gm.guildid, c.at_login, c.playerFlags, c.equipmentCache,
+           cp.entry AS pet_entry, cp.modelid AS pet_display_id, cp.level AS pet_level
     FROM characters AS c
     LEFT JOIN guild_member AS gm ON c.guid = gm.guid
+    LEFT JOIN character_pet AS cp ON cp.id = (
+        SELECT p.id FROM character_pet AS p WHERE p.owner = c.guid AND p.slot = 0 ORDER BY p.id LIMIT 1
+    )
     WHERE c.account = ? AND c.deleteDate IS NULL AND c.deleteInfos_Name IS NULL
     ORDER BY COALESCE(c.`order`, c.guid), c.guid
 ";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CharacterPet {
+    pub entry: u32,
+    pub display_id: u32,
+    pub level: u16,
+}
 
 #[derive(Debug, PartialEq)]
 pub struct CharacterSummary {
@@ -77,6 +88,7 @@ pub struct CharacterSummary {
     pub at_login: u16,
     pub player_flags: u32,
     pub equipment_items: [u32; CHARACTER_EQUIPMENT_SLOTS],
+    pub pet: Option<CharacterPet>,
     pub position: CharacterPosition,
 }
 
@@ -96,6 +108,16 @@ pub async fn load_character_roster(
     rows.into_iter()
         .map(|row| {
             let cache: Option<String> = row.try_get("equipmentCache")?;
+            let pet_entry: Option<u32> = row.try_get("pet_entry")?;
+            let pet = if let Some(entry) = pet_entry.filter(|entry| *entry != 0) {
+                Some(CharacterPet {
+                    entry,
+                    display_id: row.try_get::<Option<u32>, _>("pet_display_id")?.unwrap_or(0),
+                    level: row.try_get("pet_level")?,
+                })
+            } else {
+                None
+            };
             Ok(CharacterSummary {
                 guid: row.try_get("guid")?,
                 name: row.try_get("name")?,
@@ -113,6 +135,7 @@ pub async fn load_character_roster(
                 at_login: row.try_get("at_login")?,
                 player_flags: row.try_get("playerFlags")?,
                 equipment_items: equipment_items(cache.as_deref()),
+                pet,
                 position: CharacterPosition {
                     map: row.try_get("map")?,
                     x: row.try_get("position_x")?,

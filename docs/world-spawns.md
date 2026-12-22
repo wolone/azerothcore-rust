@@ -226,3 +226,10 @@ and leaves missing or malformed slots empty. Enchantment auras are not resolved 
 
 `character_list_with_equipment` 保留装备槽顺序，从世界库读取基础外观 ID 和库存类型。
 缺失或错误的槽位保留为空；目前不解析附魔光效。原有基础列表接口仍可使用。
+
+`load_character_list_preview` resolves equipment and the current Hunter/Warlock pet across
+the two read-only databases. A character shown as a ghost has no pet preview. Missing pet
+templates, Death Knight-specific rules, and enchantment auras are not yet represented.
+
+`load_character_list_preview` 从两套只读库解析装备和猎人／术士当前宠物。角色以幽灵状态展示时，
+不显示宠物；暂未处理死亡骑士特例、缺失的宠物模板和附魔光效。

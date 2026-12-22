@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 pub mod characters;
 pub mod items;
+pub mod pets;
 mod visibility;
 pub use visibility::{ViewArea, VisibilityDelta, VisibilityTracker};
 
