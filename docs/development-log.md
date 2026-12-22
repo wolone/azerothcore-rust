@@ -6,6 +6,11 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+### Bounded post-authentication request processing / 认证后的有界请求处理
+
+- Connected typed roster, selection, map entry and movement requests to a single sequential session loop with bounded channels and disconnect cleanup. The caller still supplies authenticated identity, validated messages and live NPC data; this is not a public network listener.
+- 在有界消息通道中串接角色列表、选角、入图、移动；断开时丢弃会话，错误终止处理。认证、消息校验及 NPC 实例仍由可信调用方负责。
+
 - Wired the offline character screen, map loading, and movement into an authenticated-account world session.
 - Initial view must match the selected mover and map; mismatches leave loading state unchanged.
 - 用同一离线会话状态串联角色列表、选角、入图和移动；不匹配角色或地图时保留加载状态。

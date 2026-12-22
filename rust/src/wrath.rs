@@ -7,6 +7,7 @@ use wow_world_messages::{
 };
 
 mod character_list;
+mod connection;
 mod npc_create;
 mod object_update;
 mod request_router;
@@ -16,6 +17,7 @@ pub use character_list::{
     character_list_preview, character_list_with_appearance, character_list_with_equipment,
     load_character_list_preview, CharacterListLoadError, InvalidCharacterList,
 };
+pub use connection::{serve_world_session, RuntimeNpc, WorldConnectionError};
 pub use npc_create::{npc_create_update, InvalidNpcCreate, NpcInitialState, NpcMovementSpeeds};
 pub use object_update::{
     out_of_range_update, visibility_update, MissingRuntimeGuid, NpcCreateData,

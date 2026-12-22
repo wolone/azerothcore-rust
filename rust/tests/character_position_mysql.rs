@@ -277,3 +277,141 @@ async fn character_world_snapshot_loads_only_the_saved_map_after_ownership_check
         .unwrap();
     assert!(rejected.is_none());
 }
+
+#[cfg(feature = "wrath-wire")]
+#[tokio::test(flavor = "current_thread")]
+#[ignore = "requires the isolated MySQL characters and world fixtures"]
+async fn authenticated_connection_serves_roster_entry_and_movement_in_order() {
+    use acore_world_spawns::wrath::{
+        serve_world_session, NpcInitialState, NpcMovementSpeeds, RuntimeNpc, WorldSession,
+    };
+    use acore_world_spawns::CreatureModel;
+    use std::num::NonZeroU32;
+    use tokio::sync::mpsc;
+    use wow_world_messages::{
+        wrath::{
+            opcodes::{ClientOpcodeMessage, ServerOpcodeMessage},
+            Object, CMSG_PLAYER_LOGIN, MSG_MOVE_HEARTBEAT,
+        },
+        Guid,
+    };
+
+    let mut characters = std::env::var("ACORE_TEST_CHARACTERS_URL")
+        .unwrap()
+        .parse::<MySqlConnectOptions>()
+        .unwrap()
+        .connect()
+        .await
+        .unwrap();
+    let mut world = std::env::var("ACORE_TEST_WORLD_URL")
+        .unwrap()
+        .parse::<MySqlConnectOptions>()
+        .unwrap()
+        .connect()
+        .await
+        .unwrap();
+    let (requests, input) = mpsc::channel(1);
+    let (output, mut responses) = mpsc::channel(1);
+    let session = WorldSession::for_authenticated_account(NonZeroU32::new(10).unwrap());
+    let runtime_guid = |id: u32| Guid::new(40_000 + u64::from(id));
+    let server = serve_world_session(
+        session,
+        &mut characters,
+        &mut world,
+        input,
+        output,
+        0.0,
+        |snapshot| {
+            snapshot
+                .spawns
+                .iter()
+                .filter_map(|spawn| {
+                    let model = snapshot.models.get(&spawn.entry)?.first()?;
+                    Some((
+                        spawn.guid,
+                        RuntimeNpc {
+                            guid: runtime_guid(spawn.guid),
+                            model: CreatureModel {
+                                index: model.index,
+                                display_id: model.display_id,
+                                scale: model.scale,
+                                weight: model.weight,
+                            },
+                            state: NpcInitialState {
+                                health: 30,
+                                max_health: 40,
+                                level: 2,
+                                faction_template: 35,
+                                timestamp: 0,
+                                speeds: NpcMovementSpeeds {
+                                    walk: 2.5,
+                                    run: 7.0,
+                                    run_back: 4.5,
+                                    swim: 0.0,
+                                    swim_back: 0.0,
+                                    flight: 0.0,
+                                    flight_back: 0.0,
+                                    turn_rate: std::f32::consts::PI,
+                                    pitch_rate: std::f32::consts::PI,
+                                },
+                            },
+                        },
+                    ))
+                })
+                .collect()
+        },
+    );
+    let client = async move {
+        requests
+            .send(ClientOpcodeMessage::CMSG_CHAR_ENUM)
+            .await
+            .unwrap();
+        let Some(ServerOpcodeMessage::SMSG_CHAR_ENUM(roster)) = responses.recv().await else {
+            panic!("expected roster");
+        };
+        assert_eq!(roster.characters.len(), 2);
+        requests
+            .send(
+                CMSG_PLAYER_LOGIN {
+                    guid: Guid::new(104),
+                }
+                .into(),
+            )
+            .await
+            .unwrap();
+        let Some(ServerOpcodeMessage::SMSG_LOGIN_VERIFY_WORLD(entry)) = responses.recv().await
+        else {
+            panic!("expected map entry");
+        };
+        assert_eq!(entry.map.as_int(), 1);
+        let Some(ServerOpcodeMessage::SMSG_UPDATE_OBJECT(initial)) = responses.recv().await else {
+            panic!("expected starting NPC");
+        };
+        assert!(matches!(
+            initial.objects.as_slice(),
+            [Object::CreateObject { guid3, .. }] if *guid3 == runtime_guid(10)
+        ));
+
+        let mut movement = MSG_MOVE_HEARTBEAT {
+            guid: Guid::new(104),
+            ..Default::default()
+        };
+        movement.info.position.x = -1.5;
+        movement.info.position.y = 2.0;
+        movement.info.position.z = 3.0;
+        requests.send(movement.clone().into()).await.unwrap();
+        let Some(ServerOpcodeMessage::SMSG_UPDATE_OBJECT(delta)) = responses.recv().await else {
+            panic!("expected NPC delta");
+        };
+        assert!(matches!(
+            delta.objects.as_slice(),
+            [Object::OutOfRangeObjects { guids }, Object::CreateObject { guid3, .. }]
+                if guids == &[runtime_guid(10)] && *guid3 == runtime_guid(11)
+        ));
+        requests.send(movement.into()).await.unwrap();
+        drop(requests);
+        assert!(responses.recv().await.is_none());
+    };
+    let (result, ()) = tokio::join!(server, client);
+    result.unwrap();
+}
