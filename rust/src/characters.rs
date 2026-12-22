@@ -41,7 +41,7 @@ pub async fn load_character_position(
 const CHARACTER_ROSTER: &str = "
     SELECT c.guid, c.name, c.race, c.class, c.gender, c.skin, c.face, c.hairStyle,
            c.hairColor, c.facialStyle, c.level, c.zone, c.map,
-           c.position_x, c.position_y, c.position_z, c.orientation, gm.guildid, c.at_login
+           c.position_x, c.position_y, c.position_z, c.orientation, gm.guildid, c.at_login, c.playerFlags
     FROM characters AS c
     LEFT JOIN guild_member AS gm ON c.guid = gm.guid
     WHERE c.account = ? AND c.deleteDate IS NULL AND c.deleteInfos_Name IS NULL
@@ -64,6 +64,7 @@ pub struct CharacterSummary {
     pub zone: u16,
     pub guild_id: u32,
     pub at_login: u16,
+    pub player_flags: u32,
     pub position: CharacterPosition,
 }
 
@@ -97,6 +98,7 @@ pub async fn load_character_roster(
                 zone: row.try_get("zone")?,
                 guild_id: row.try_get::<Option<u32>, _>("guildid")?.unwrap_or(0),
                 at_login: row.try_get("at_login")?,
+                player_flags: row.try_get("playerFlags")?,
                 position: CharacterPosition {
                     map: row.try_get("map")?,
                     x: row.try_get("position_x")?,

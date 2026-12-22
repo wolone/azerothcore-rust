@@ -213,9 +213,9 @@ basic customization and location fields needed to prepare a character-list respo
 `character_list_preview` encodes basic account-scoped roster data as a Wrath `SMSG_CHAR_ENUM`.
 It preserves the stored order and includes basic customization, position, guild ID, and the
 first-login marker. First-login characters advertise area zero, as the C++ core does. The database
-reader also needs read access to `guild_member`. Equipment, pet, and the remaining character and
-recustomization flags are unresolved, so this is not a complete
+reader also needs read access to `guild_member`. The character list also maps visual status and customization flags. Equipment, pets, and
+server-policy flags are unresolved, so this is not a complete
 character-screen response for a live client.
 
 `character_list_preview` 将账号角色列表的基础字段编码成 3.3.5a 的 `SMSG_CHAR_ENUM`，
-保留排序、外观、坐标和公会 ID。首次登录时区域字段按上游规则写入 0，查询需要读取 `guild_member`。装备、宠物及其他角色和重塑标记尚未接入。
+保留排序、外观、坐标和公会 ID。首次登录时区域字段按上游规则写入 0，查询需要读取 `guild_member`。已按上游规则编码外观状态和重塑标记；装备、宠物及服务端策略相关标记尚未接入。

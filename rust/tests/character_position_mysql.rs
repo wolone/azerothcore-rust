@@ -65,6 +65,10 @@ async fn character_position_is_scoped_to_active_characters_of_the_account() {
         assert_eq!(packet.characters[0].area.as_int(), 0);
         assert_eq!(packet.characters[0].guild_id, 0);
         assert_eq!(packet.characters[1].guild_id, 44);
+        assert_eq!(packet.characters[0].flags, 0x2000);
+        assert_eq!(packet.characters[0].recustomization_flags, 0x0010_0000);
+        assert_eq!(packet.characters[1].flags, 0x4c00);
+        assert_eq!(packet.characters[1].recustomization_flags, 0x0000_0001);
 
         let request = CMSG_PLAYER_LOGIN {
             guid: Guid::new(101),

@@ -4,8 +4,39 @@ use wow_world_messages::{
     Guid,
 };
 
-// AzerothCore Player.h: AT_LOGIN_FIRST.
+// Matches the supported preview fields in AzerothCore Player::BuildEnumData.
+const AT_LOGIN_RENAME: u16 = 0x01;
+const AT_LOGIN_CUSTOMIZE: u16 = 0x08;
 const AT_LOGIN_FIRST: u16 = 0x20;
+const AT_LOGIN_CHANGE_FACTION: u16 = 0x40;
+const AT_LOGIN_CHANGE_RACE: u16 = 0x80;
+const AT_LOGIN_RESURRECT: u16 = 0x800;
+
+const PLAYER_GHOST: u32 = 0x10;
+const HIDE_HELM: u32 = 0x0400;
+const HIDE_CLOAK: u32 = 0x0800;
+const CHARACTER_GHOST: u32 = 0x2000;
+const CHARACTER_RENAME: u32 = 0x4000;
+
+fn preview_flags(row: &CharacterSummary) -> (u32, u32) {
+    let mut flags = row.player_flags & (HIDE_HELM | HIDE_CLOAK);
+    if row.player_flags & PLAYER_GHOST != 0 && row.at_login & AT_LOGIN_RESURRECT == 0 {
+        flags |= CHARACTER_GHOST;
+    }
+    if row.at_login & AT_LOGIN_RENAME != 0 {
+        flags |= CHARACTER_RENAME;
+    }
+    let customization = if row.at_login & AT_LOGIN_CUSTOMIZE != 0 {
+        0x0000_0001
+    } else if row.at_login & AT_LOGIN_CHANGE_FACTION != 0 {
+        0x0001_0000
+    } else if row.at_login & AT_LOGIN_CHANGE_RACE != 0 {
+        0x0010_0000
+    } else {
+        0
+    };
+    (flags, customization)
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum InvalidCharacterList {
@@ -14,7 +45,7 @@ pub enum InvalidCharacterList {
 }
 
 /// Builds a Wrath character-list preview from trusted account-scoped summaries.
-/// Equipment, pet, and remaining character/recustomization flags are not populated yet.
+/// Equipment, pets, and server-policy flags are not populated yet.
 pub fn character_list_preview(
     roster: &[CharacterSummary],
 ) -> Result<SMSG_CHAR_ENUM, InvalidCharacterList> {
@@ -44,6 +75,7 @@ pub fn character_list_preview(
             let p = row.position;
             let first_login = row.at_login & AT_LOGIN_FIRST != 0;
             let zone = if first_login { 0 } else { row.zone };
+            let (flags, recustomization_flags) = preview_flags(row);
             if ![p.x, p.y, p.z].into_iter().all(f32::is_finite) {
                 return Err(invalid("position"));
             }
@@ -61,6 +93,8 @@ pub fn character_list_preview(
                 level: row.level.into(),
                 area: Area::from_int(u32::from(zone)).map_err(|_| invalid("zone"))?,
                 guild_id: row.guild_id,
+                flags,
+                recustomization_flags,
                 first_login,
                 map: Map::from_int(u32::from(p.map)).map_err(|_| invalid("map"))?,
                 position: Vector3d {
@@ -97,6 +131,7 @@ mod tests {
             zone: 12,
             guild_id: 0,
             at_login: 0,
+            player_flags: 0,
             position: CharacterPosition {
                 map: 0,
                 x: -8949.0,
@@ -128,6 +163,27 @@ mod tests {
         assert_eq!(decoded.characters[0].guild_id, 45);
         assert!(!decoded.characters[1].first_login);
         assert_eq!(decoded.characters[1].area.as_int(), 12);
+    }
+
+    #[test]
+    fn maps_visual_and_customization_flags_without_leaking_other_player_flags() {
+        let mut row = summary(9, "Guard");
+        row.player_flags = HIDE_HELM | HIDE_CLOAK | PLAYER_GHOST | 0x1;
+        row.at_login = AT_LOGIN_RENAME | AT_LOGIN_CHANGE_FACTION | AT_LOGIN_CHANGE_RACE;
+        assert_eq!(
+            preview_flags(&row),
+            (
+                HIDE_HELM | HIDE_CLOAK | CHARACTER_GHOST | CHARACTER_RENAME,
+                0x0001_0000
+            )
+        );
+        row.at_login |= AT_LOGIN_CUSTOMIZE | AT_LOGIN_RESURRECT;
+        assert_eq!(
+            preview_flags(&row),
+            (HIDE_HELM | HIDE_CLOAK | CHARACTER_RENAME, 0x0000_0001)
+        );
+        row.at_login = AT_LOGIN_CHANGE_RACE;
+        assert_eq!(preview_flags(&row).1, 0x0010_0000);
     }
 
     #[test]

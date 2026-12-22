@@ -132,7 +132,8 @@ jobs:
             facialStyle TINYINT UNSIGNED NOT NULL DEFAULT 0,
             level TINYINT UNSIGNED NOT NULL DEFAULT 1,
             zone SMALLINT UNSIGNED NOT NULL DEFAULT 0,
-            at_login SMALLINT UNSIGNED NOT NULL DEFAULT 0
+            at_login SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+            playerFlags INT UNSIGNED NOT NULL DEFAULT 0
           );
           CREATE TABLE acore_characters.guild_member (
             guid INT UNSIGNED PRIMARY KEY,
@@ -148,9 +149,10 @@ jobs:
           INSERT INTO acore_characters.characters
             (guid, account, map, position_x, position_y, position_z, orientation, deleteInfos_Name)
             VALUES (105, 10, 0, 0, 0, 0, 0, 'Deleted');
-          UPDATE acore_characters.characters SET name = 'First', `order` = 2 WHERE guid = 101;
           UPDATE acore_characters.characters
-            SET name = 'Second', `order` = 0, at_login = 32, zone = 12 WHERE guid = 104;
+            SET name = 'First', `order` = 2, playerFlags = 3088, at_login = 2121 WHERE guid = 101;
+          UPDATE acore_characters.characters
+            SET name = 'Second', `order` = 0, at_login = 160, playerFlags = 16, zone = 12 WHERE guid = 104;
           UPDATE acore_characters.characters SET name = 'Other' WHERE guid = 102;
           CREATE USER 'acore_reader'@'%' IDENTIFIED BY 'ci_reader_only';
           GRANT SELECT ON acore_characters.characters TO 'acore_reader'@'%';
