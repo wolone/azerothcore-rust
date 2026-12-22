@@ -6,10 +6,16 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+### NPC minimum-level stats / NPC 最低等级属性
+
+- Loaded the primary map templates and their class-level base health, faction and speed multipliers. The fixture uses expansion-specific health and explicit rank rates; the preview does not select a random live level or infer missing data.
+- 读取当前地图主模板的职业等级基础生命值、阵营及速度倍率；隔离测试按资料片选择生命值并显式传入精英倍率。不把最低等级预览当作完整生物重生逻辑。
+
 ### Bounded post-authentication request processing / 认证后的有界请求处理
 
 - Connected typed roster, selection, map entry and movement requests to a single sequential session loop with bounded channels and disconnect cleanup. The caller still supplies authenticated identity, validated messages and live NPC data; this is not a public network listener.
 - 在有界消息通道中串接角色列表、选角、入图、移动；断开时丢弃会话，错误终止处理。认证、消息校验及 NPC 实例仍由可信调用方负责。
+- [Bounded session CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50943519770): one-slot request and response channels, account roster, selected map, NPC visibility changes, duplicate suppression and clean disconnect.
 
 - Wired the offline character screen, map loading, and movement into an authenticated-account world session.
 - Initial view must match the selected mover and map; mismatches leave loading state unchanged.

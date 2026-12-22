@@ -1,7 +1,9 @@
 use super::{visibility_update, BoundMovementView, NpcCreateData, VisibilityUpdateError};
 use crate::{
     characters::{load_character_position, CharacterPosition},
-    load_creature_models, load_spawns, CreatureModel, Spawn, ViewArea,
+    load_creature_models, load_spawns,
+    npc_stats::{load_npc_minimum_stats, NpcMinimumStats},
+    CreatureModel, Spawn, ViewArea,
 };
 use sqlx::MySqlConnection;
 use std::collections::HashMap;
@@ -72,6 +74,7 @@ pub struct CharacterWorldSnapshot {
     pub character: CharacterEntry,
     pub spawns: Vec<Spawn>,
     pub models: HashMap<u32, Vec<CreatureModel>>,
+    pub minimum_stats: HashMap<u32, NpcMinimumStats>,
 }
 
 #[derive(Debug)]
@@ -101,10 +104,14 @@ pub async fn load_character_world_snapshot(
     let models = load_creature_models(world_db, map)
         .await
         .map_err(CharacterWorldError::WorldData)?;
+    let minimum_stats = load_npc_minimum_stats(world_db, map)
+        .await
+        .map_err(CharacterWorldError::WorldData)?;
     Ok(Some(CharacterWorldSnapshot {
         character,
         spawns,
         models,
+        minimum_stats,
     }))
 }
 

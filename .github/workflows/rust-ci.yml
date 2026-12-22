@@ -66,8 +66,28 @@ jobs:
           CREATE TABLE creature_template (
             entry INT UNSIGNED PRIMARY KEY,
             name VARCHAR(100) NOT NULL,
-            family TINYINT NOT NULL DEFAULT 0
+            family TINYINT NOT NULL DEFAULT 0,
+            minlevel TINYINT UNSIGNED NOT NULL DEFAULT 1,
+            maxlevel TINYINT UNSIGNED NOT NULL DEFAULT 1,
+            exp SMALLINT NOT NULL DEFAULT 0,
+            faction SMALLINT UNSIGNED NOT NULL DEFAULT 35,
+            `rank` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            unit_class TINYINT UNSIGNED NOT NULL DEFAULT 1,
+            HealthModifier FLOAT NOT NULL DEFAULT 1,
+            speed_walk FLOAT NOT NULL DEFAULT 1,
+            speed_run FLOAT NOT NULL DEFAULT 1,
+            speed_swim FLOAT NOT NULL DEFAULT 1,
+            speed_flight FLOAT NOT NULL DEFAULT 1
           ) CHARACTER SET utf8mb4;
+          CREATE TABLE creature_classlevelstats (
+            level TINYINT UNSIGNED NOT NULL,
+            class TINYINT UNSIGNED NOT NULL,
+            basehp0 INT UNSIGNED NOT NULL,
+            basehp1 INT UNSIGNED NOT NULL,
+            basehp2 INT UNSIGNED NOT NULL,
+            PRIMARY KEY (level, class)
+          );
+          INSERT INTO creature_classlevelstats VALUES (2, 1, 40, 65, 100), (1, 1, 20, 30, 40);
           CREATE TABLE creature (
             guid INT UNSIGNED PRIMARY KEY,
             id INT UNSIGNED NOT NULL,
@@ -101,6 +121,8 @@ jobs:
             PRIMARY KEY (CreatureID, Idx)
           );
           INSERT INTO creature_template (entry, name, family) VALUES (7, '守卫', 0), (8, 'Wolf', 1), (9, 'Other map', 0);
+          UPDATE creature_template SET minlevel = 2, maxlevel = 4, exp = 1, HealthModifier = 1.25 WHERE entry = 7;
+          UPDATE creature_template SET unit_class = 2 WHERE entry = 8;
           INSERT INTO creature_template_model VALUES
             (7, 1, 200, 1.25, 0.25), (7, 0, 100, 1, 0.75), (9, 0, 300, 1, 1);
           INSERT INTO creature VALUES

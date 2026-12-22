@@ -176,6 +176,10 @@ async fn character_world_snapshot_loads_only_the_saved_map_after_ownership_check
     assert_eq!(guids, [10, 11, 14]);
     assert_eq!(snapshot.models[&7][0].display_id, 100);
     assert!(!snapshot.models.contains_key(&9));
+    assert_eq!(snapshot.minimum_stats[&7].health(1.0), Some(82));
+    assert_eq!(snapshot.minimum_stats[&7].level, 2);
+    assert_eq!(snapshot.minimum_stats[&8].base_health, None);
+    assert!(!snapshot.minimum_stats.contains_key(&9));
 
     let npc_guid = Guid::new(40_010);
     let npc_state = NpcInitialState {
@@ -327,6 +331,8 @@ async fn authenticated_connection_serves_roster_entry_and_movement_in_order() {
                 .iter()
                 .filter_map(|spawn| {
                     let model = snapshot.models.get(&spawn.entry)?.first()?;
+                    let stats = snapshot.minimum_stats.get(&spawn.entry)?;
+                    let health = stats.health(1.0)?;
                     Some((
                         spawn.guid,
                         RuntimeNpc {
@@ -338,10 +344,10 @@ async fn authenticated_connection_serves_roster_entry_and_movement_in_order() {
                                 weight: model.weight,
                             },
                             state: NpcInitialState {
-                                health: 30,
-                                max_health: 40,
-                                level: 2,
-                                faction_template: 35,
+                                health,
+                                max_health: health,
+                                level: stats.level,
+                                faction_template: u32::from(stats.faction),
                                 timestamp: 0,
                                 speeds: NpcMovementSpeeds {
                                     walk: 2.5,
@@ -389,7 +395,8 @@ async fn authenticated_connection_serves_roster_entry_and_movement_in_order() {
         };
         assert!(matches!(
             initial.objects.as_slice(),
-            [Object::CreateObject { guid3, .. }] if *guid3 == runtime_guid(10)
+            [Object::CreateObject { guid3, mask2: wow_world_messages::wrath::UpdateMask::Unit(unit), .. }]
+                if *guid3 == runtime_guid(10) && unit.unit_health() == Some(82)
         ));
 
         let mut movement = MSG_MOVE_HEARTBEAT {
