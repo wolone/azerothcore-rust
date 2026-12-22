@@ -177,3 +177,12 @@ on a different map is excluded.
 
 `wrath_world_flow` 集成测试把入图位置、初始 NPC、移动消息解码和视野增减串成一条离线消息流，
 同时验证重复位置不产生新消息、其他地图的 NPC 不会混入。
+
+`load_character_position` reads the saved map and position from the separate character database.
+It accepts an account ID from the authenticated session and the requested character GUID; both
+must match, and soft-deleted rows are excluded. The returned position converts into
+`WorldEntryLocation`; the helper does not authenticate a session itself.
+
+`load_character_position` 从独立角色库只读查询保存的地图和坐标。账号 ID 必须来自已认证会话，
+并和角色 GUID 同时匹配；已软删除角色不返回。查询结果可转换成 `WorldEntryLocation`，
+但查询本身不做身份认证。

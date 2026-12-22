@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::MySqlConnection;
 use std::collections::HashMap;
 
+pub mod characters;
 mod visibility;
 pub use visibility::{ViewArea, VisibilityDelta, VisibilityTracker};
 

@@ -1,5 +1,5 @@
 use super::{visibility_update, BoundMovementView, NpcCreateData, VisibilityUpdateError};
-use crate::{Spawn, ViewArea};
+use crate::{characters::CharacterPosition, Spawn, ViewArea};
 use wow_world_messages::{
     wrath::{Map, Vector3d, SMSG_LOGIN_VERIFY_WORLD, SMSG_UPDATE_OBJECT},
     Guid,
@@ -12,6 +12,18 @@ pub struct WorldEntryLocation {
     pub y: f32,
     pub z: f32,
     pub orientation: f32,
+}
+
+impl From<CharacterPosition> for WorldEntryLocation {
+    fn from(position: CharacterPosition) -> Self {
+        Self {
+            map: position.map,
+            x: position.x,
+            y: position.y,
+            z: position.z,
+            orientation: position.orientation,
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]

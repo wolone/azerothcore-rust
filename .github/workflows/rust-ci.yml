@@ -109,7 +109,23 @@ jobs:
             (0, 10, 3, 999, 0),
             (1, 11, 0, 8, 9),
             (0, 13, 0, 8, 4);
+          CREATE DATABASE acore_characters;
+          CREATE TABLE acore_characters.characters (
+            guid INT UNSIGNED PRIMARY KEY,
+            account INT UNSIGNED NOT NULL,
+            map SMALLINT UNSIGNED NOT NULL,
+            position_x FLOAT NOT NULL,
+            position_y FLOAT NOT NULL,
+            position_z FLOAT NOT NULL,
+            orientation FLOAT NOT NULL,
+            deleteDate INT UNSIGNED DEFAULT NULL
+          );
+          INSERT INTO acore_characters.characters VALUES
+            (101, 10, 0, -8949, 524, 63, 0.5, NULL),
+            (102, 11, 1, 10, 20, 30, 0, NULL),
+            (103, 10, 0, 0, 0, 0, 0, 123);
           CREATE USER 'acore_reader'@'%' IDENTIFIED BY 'ci_reader_only';
+          GRANT SELECT ON acore_characters.characters TO 'acore_reader'@'%';
           GRANT SELECT ON acore_world.* TO 'acore_reader'@'%';
           SQL
 
@@ -170,3 +186,9 @@ jobs:
               dict(frame=3, position=[100, 100], entered=[], left=[11]),
           ]
           PY
+
+      - name: Verify account-scoped character positions
+        env:
+          ACORE_TEST_CHARACTERS_URL: >-
+            mysql://acore_reader:ci_reader_only@127.0.0.1:${{ job.services.mysql.ports[3306] }}/acore_characters
+        run: cargo test --all-features --test character_position_mysql -- --ignored

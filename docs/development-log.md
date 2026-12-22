@@ -6,9 +6,17 @@ Record completed changes, verification results, and open questions here. Put the
 
 ## 2026-12-22
 
+- Added a read-only character position lookup scoped to the authenticated account and requested character.
+- Added a separate disposable MySQL character schema fixture for owner matches, cross-account denial, deleted characters, and the entry conversion.
+- 新增角色库的只读入图位置查询，要求同时匹配已认证账号和角色 GUID；隔离 MySQL 验证非所属和软删除角色不会返回。
+
+### Offline world message flow / 离线入图和移动消息流
+
 - Added a public-API integration test for the offline Wrath map and movement byte stream with NPC additions and removals.
 - Checked message order, duplicate suppression, and cross-map isolation.
 - 新增 3.3.5a 离线消息流集成测试，串联入图、移动解码和 NPC 进出视野，检查顺序、重复抑制以及地图隔离。
+
+- [World message flow CI passed](https://github.com/wolone/azerothcore-rust/actions/runs/50931850715).
 
 ### Initial map view / 入图初始视野
 
